@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0710">
+<meta name="description" content="Honk Empire — click the goose, build an empire of honks, rebirth into golden eggs. A free idle clicker.">
+<title>Honk Empire</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <section id="stage">
+    <div class="hud">
+      <div class="count"><span id="honks">0</span><small>honks</small></div>
+      <div class="rate"><span id="cps">0</span>/sec <span id="mult" class="chip"></span></div>
+    </div>
+    <button id="goose" aria-label="Honk the goose">
+      <svg viewBox="0 0 240 260" id="gsvg">
+        <defs>
+          <radialGradient id="body" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e9e4f2"/><stop offset="1" stop-color="#b7a9d2"/></radialGradient>
+          <linearGradient id="beak" x1="0" x2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+        </defs>
+        <ellipse cx="120" cy="248" rx="80" ry="9" fill="#000" opacity=".35"/>
+        <path d="M40 170c-20-28-8-52 14-44 10 4 14 18 12 30z" fill="#d9d0ea"/>
+        <ellipse cx="116" cy="178" rx="78" ry="62" fill="url(#body)"/>
+        <path d="M64 180c20 30 70 36 100 4-26 14-74 12-100-4z" fill="#b7a9d2" opacity=".55"/>
+        <path d="M150 140c0-50 4-70 8-86" stroke="#ece7f6" stroke-width="40" stroke-linecap="round" fill="none"/>
+        <circle cx="160" cy="62" r="34" fill="url(#body)"/>
+        <g id="beakg"><path d="M184 54c30-4 46 6 48 14-2 8-20 16-48 8z" fill="url(#beak)"/><path d="M186 70c20 4 36 0 44-2" stroke="#b34a00" stroke-width="2" fill="none" opacity=".6"/></g>
+        <g id="eye"><circle cx="168" cy="52" r="7.5" fill="#150b24"/><circle cx="170.5" cy="49.5" r="2.5" fill="#fff"/></g>
+        <path d="M156 38c6-6 16-6 22-2" stroke="#150b24" stroke-width="4" stroke-linecap="round" fill="none" id="brow"/>
+        <path d="M134 96q16 14 34 0" stroke="#e03a6a" stroke-width="12" stroke-linecap="round" fill="none" opacity=".9"/>
+        <ellipse cx="86" cy="170" rx="30" ry="22" fill="#fff" opacity=".25" transform="rotate(-20 86 170)"/>
+        <g id="hat"></g>
+      </svg>
+    </button>
+    <div class="hint" id="hint">Tap the goose · Space / Enter</div>
+    <button id="golden" hidden aria-label="Golden Goose">🪿</button>
+    <div id="buff" class="chip" hidden></div>
+  </section>
+  <section id="side">
+    <nav id="tabs" role="tablist">
+      <button data-t="shop" class="on">Shop</button>
+      <button data-t="upg">Upgrades <b id="ubadge" hidden></b></button>
+      <button data-t="ach">Trophies</button>
+      <button data-t="reb">Rebirth</button>
+      <button data-t="set">⚙</button>
+    </nav>
+    <div id="panel">
+      <div class="pane on" id="p-shop">
+        <div class="qty" id="qty"><button data-q="1" class="on">x1</button><button data-q="10">x10</button><button data-q="100">x100</button><button data-q="max">Max</button></div>
+        <div id="blist"></div>
+      </div>
+      <div class="pane" id="p-upg"><div id="ulist"></div></div>
+      <div class="pane" id="p-ach"><div id="alist"></div></div>
+      <div class="pane" id="p-reb">
+        <div class="card reb">
+          <div class="egg">🥚</div>
+          <h2>Golden Eggs</h2>
+          <p>Rebirth to reset your honks, buildings and upgrades for <b>Golden Eggs</b>. Every egg you own makes <b>all honks +10%</b>, forever.</p>
+          <div class="stats"><div><small>You own</small><b id="eggs">0</b></div><div><small>Bonus</small><b id="eggbonus">+0%</b></div><div><small>Rebirth now for</small><b id="eggnext">0</b></div></div>
+          <button id="rebirth" class="big">Rebirth</button>
+          <small id="rebnote">Earn honks this run to unlock your first egg.</small>
+        </div>
+      </div>
+      <div class="pane" id="p-set">
+        <div class="card">
+          <label class="row"><span>Sound effects</span><input type="checkbox" id="sfx" checked></label>
+          <label class="row"><span>Music</span><input type="checkbox" id="mus" checked></label>
+          <label class="row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step=".05" value=".6"></label>
+          <div class="row2"><button id="exp">Export save</button><button id="imp">Import save</button><button id="wipe" class="danger">Wipe</button></div>
+          <textarea id="savebox" placeholder="Save code appears here. Paste one and press Import." rows="3"></textarea>
+          <p class="fine"><b>Keys:</b> Space/Enter = honk · 1–9, 0 = buy building · M = mute · Shift+1–4 = quantity.<br>Honk Empire v1.0 · Saves on this device · Works offline.<br>All rights reserved; source is public to read.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toasts"></div>
+<div id="modal" hidden><div class="mbox"><div id="mtxt"></div><button id="mok" class="big">Nice</button></div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

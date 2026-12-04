@@ -1,0 +1,226 @@
+import './style.css';
+import { fmt, fmtTime } from './format.js';
+import { BUILDINGS, GROWTH, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS } from './data.js';
+import * as A from './audio.js';
+
+const KEY = 'honk-empire-v1';
+const $ = s => document.querySelector(s);
+const ALL_UPG = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...buildingUpgrades().map(u => ({ ...u, kind: 'b' })), ...GLOBAL_UPGRADES.map(u => ({ ...u, kind: 'g' }))];
+const UPG = Object.fromEntries(ALL_UPG.map(u => [u.id, u]));
+const OFFLINE_CAP = 8 * 3600, OFFLINE_RATE = 0.5;
+
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+let S = fresh();
+let qty = '1', buffUntil = 0, tab = 'shop';
+
+function load(str) {
+  try {
+    const d = JSON.parse(str ?? localStorage.getItem(KEY));
+    if (!d || typeof d.honks !== 'number') return false;
+    const f = fresh();
+    S = { ...f, ...d, b: BUILDINGS.map((_, i) => d.b?.[i] || 0), upg: new Set((d.upg || []).filter(id => UPG[id])), ach: new Set(d.ach || []), settings: { ...f.settings, ...(d.settings || {}) } };
+    return true;
+  } catch { return false; }
+}
+function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, upg: [...S.upg], ach: [...S.ach] })); } catch {} }
+
+// ---------- math ----------
+const bmult = i => Math.pow(2, [...S.upg].filter(id => UPG[id].kind === 'b' && UPG[id].bi === i).length);
+const eggMult = () => 1 + 0.1 * S.eggs;
+const trophyMult = () => 1 + 0.01 * S.ach.size;
+const buffOn = () => Date.now() < buffUntil;
+function globalMult() {
+  let m = eggMult() * trophyMult();
+  for (const id of S.upg) if (UPG[id].kind === 'g') m *= UPG[id].mult;
+  return m;
+}
+function baseCps() { let t = 0; BUILDINGS.forEach((b, i) => t += S.b[i] * b.cps * bmult(i)); return t * globalMult(); }
+const cps = () => baseCps() * (buffOn() ? 7 : 1);
+function clickPower() {
+  let cm = 1, pct = 0;
+  for (const id of S.upg) { const u = UPG[id]; if (u.kind === 'click') { if (u.mult) cm *= u.mult; if (u.pct) pct += u.pct; } }
+  return cm * globalMult() * (buffOn() ? 7 : 1) + pct * cps();
+}
+const costOf = (i, n, k) => BUILDINGS[i].base * Math.pow(GROWTH, n) * (Math.pow(GROWTH, k) - 1) / (GROWTH - 1);
+function maxAfford(i) { const first = BUILDINGS[i].base * Math.pow(GROWTH, S.b[i]); return Math.max(0, Math.floor(Math.log(1 + S.honks * (GROWTH - 1) / first) / Math.log(GROWTH))); }
+function buyCount(i) { return qty === 'max' ? Math.max(1, maxAfford(i)) : +qty; }
+const eggGain = () => Math.floor(Math.sqrt(S.run / 1e7));
+
+function earn(n) { S.honks += n; S.lifetime += n; S.run += n; }
+
+// ---------- UI build ----------
+const blist = $('#blist');
+const rows = BUILDINGS.map((b, i) => {
+  const el = document.createElement('button'); el.className = 'brow'; el.dataset.i = i;
+  el.innerHTML = `<span class="bi">${b.icon}</span><span class="bt"><b>${b.name}</b><small>${b.desc}</small><em class="bp"></em></span><span class="bn"><i class="own">0</i><span class="cost"></span></span><kbd>${(i + 1) % 10}</kbd>`;
+  el.onclick = () => buy(i); blist.append(el); return el;
+});
+function buy(i) {
+  const k = buyCount(i), c = costOf(i, S.b[i], k);
+  if (S.honks < c) { A.nope(); shake(rows[i]); return; }
+  S.honks -= c; S.b[i] += k; A.buy(); refresh(true);
+}
+function shake(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 200); }
+function refreshShop() {
+  const c = cps();
+  rows.forEach((el, i) => {
+    const b = BUILDINGS[i], show = S.b[i] > 0 || S.lifetime >= b.base * 0.6, next = !show && (i === 0 || S.b[i - 1] > 0 || S.lifetime >= BUILDINGS[i - 1].base * 0.6);
+    el.hidden = !show && !next; el.classList.toggle('locked', next);
+    if (next) { el.querySelector('b').textContent = '???'; el.querySelector('small').textContent = `Unlocks at ${fmt(b.base * 0.6)} honks earned`; el.querySelector('.bp').textContent = ''; el.querySelector('.bi').textContent = '❔'; el.querySelector('.cost').textContent = ''; el.querySelector('.own').textContent = ''; return; }
+    el.querySelector('b').textContent = b.name; el.querySelector('small').textContent = b.desc; el.querySelector('.bi').textContent = b.icon;
+    const k = buyCount(i), cost = costOf(i, S.b[i], k);
+    el.querySelector('.own').textContent = S.b[i];
+    el.querySelector('.cost').textContent = (k > 1 ? `${k}× ` : '') + fmt(cost);
+    const each = b.cps * bmult(i) * globalMult();
+    el.querySelector('.bp').textContent = `${fmt(each)}/sec each` + (S.b[i] && c ? ` · ${(100 * S.b[i] * each / c).toFixed(0)}% of total` : '');
+    el.classList.toggle('can', S.honks >= cost);
+  });
+}
+let upgKey = '', achKey = '';
+function visibleUpgrades() {
+  return ALL_UPG.filter(u => !S.upg.has(u.id) && (u.kind === 'b' ? S.b[u.bi] >= u.need : u.kind === 'g' ? S.lifetime >= u.req : S.lifetime >= u.cost / 5)).sort((a, b) => a.cost - b.cost);
+}
+function refreshUpgrades() {
+  const v = visibleUpgrades(), key = v.map(u => u.id).join() + '|' + S.upg.size;
+  const badge = $('#ubadge'), aff = v.filter(u => u.cost <= S.honks).length; badge.hidden = !aff; badge.textContent = aff;
+  if (key !== upgKey) {
+    upgKey = key; const l = $('#ulist'); l.innerHTML = '';
+    if (!v.length) l.innerHTML = '<p class="empty">No upgrades yet. Keep honking and building!</p>';
+    v.forEach(u => { const el = document.createElement('button'); el.className = 'urow'; el.dataset.id = u.id; el.innerHTML = `<span class="bi">${u.icon}</span><span class="bt"><b>${u.name}</b><small>${u.desc}</small></span><span class="cost">${fmt(u.cost)}</span>`; el.onclick = () => buyUpg(u.id); l.append(el); });
+    l.insertAdjacentHTML('beforeend', `<p class="fine">${S.upg.size} upgrades owned</p>`);
+  }
+  document.querySelectorAll('.urow').forEach(el => el.classList.toggle('can', S.honks >= UPG[el.dataset.id].cost));
+}
+function buyUpg(id) { const u = UPG[id]; if (S.honks < u.cost) { A.nope(); return; } S.honks -= u.cost; S.upg.add(id); A.buy(); upgKey = ''; refresh(true); }
+function refreshAch() {
+  const key = S.ach.size + ''; if (key === achKey) return; achKey = key;
+  $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +1% honks (now +${S.ach.size}%)</p>` +
+    ACHIEVEMENTS.map(a => `<div class="arow ${S.ach.has(a.id) ? 'got' : ''}"><span class="bi">${S.ach.has(a.id) ? a.icon : '🔒'}</span><span class="bt"><b>${a.name}</b><small>${a.desc}</small></span></div>`).join('');
+}
+function refreshReb() {
+  const g = eggGain();
+  $('#eggs').textContent = S.eggs; $('#eggbonus').textContent = '+' + S.eggs * 10 + '%'; $('#eggnext').textContent = '+' + g;
+  const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth for ${g} egg${g > 1 ? 's' : ''}`;
+  $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e7)} honks in one run to unlock your first egg (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
+}
+function refreshHud() {
+  $('#honks').textContent = fmt(S.honks); const c = cps(); $('#cps').textContent = fmt(c);
+  const m = globalMult(); $('#mult').textContent = m > 1.001 ? `x${m.toFixed(2)}` : ''; $('#mult').hidden = m <= 1.001;
+  document.title = S.honks >= 1 ? `${fmt(S.honks)} honks · Honk Empire` : 'Honk Empire';
+  const bf = $('#buff'), left = buffUntil - Date.now(); bf.hidden = left <= 0; if (left > 0) bf.textContent = `🔥 Honk Frenzy x7 · ${Math.ceil(left / 1000)}s`;
+}
+function refresh(force) { refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }
+function refreshHat() {
+  const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join(''); if (h.dataset.k === key) return; h.dataset.k = key;
+  h.innerHTML = (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
+    (S.upg.has('g1') ? '<g transform="rotate(-8 160 30)"><rect x="132" y="6" width="56" height="26" rx="5" fill="#1a1230"/><rect x="120" y="28" width="80" height="9" rx="4.5" fill="#1a1230"/><rect x="132" y="22" width="56" height="6" fill="#ff3d71"/></g>' : '') +
+    (S.upg.has('g2') ? '<circle cx="169" cy="52" r="13" fill="none" stroke="#ffd36e" stroke-width="3"/><path d="M169 65q4 20-6 36" stroke="#ffd36e" stroke-width="1.5" fill="none"/>' : '') +
+    (S.upg.has('g5') ? '<path d="M138 14l8-18 12 12 10-16 10 16 12-12 8 18z" fill="#ffc933" stroke="#ff9b00" stroke-width="2" transform="translate(-2 4)"/>' : '');
+}
+
+// ---------- achievements / toasts ----------
+function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; const box = $('#toasts'); box.append(t); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3100); }
+function checkAch() { for (const a of ACHIEVEMENTS) if (!S.ach.has(a.id) && a.test(S)) { S.ach.add(a.id); A.ach(); toast(`<span>${a.icon}</span><div><b>${a.name}</b><small>${a.desc}</small></div>`); } }
+
+// ---------- clicking / fx ----------
+const cv = $('#fx'), cx = cv.getContext('2d'); let W = 0, H = 0, parts = [];
+function resize() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener('resize', resize); resize();
+const COLS = ['#ff3d71', '#ffc933', '#fff', '#8f5bff', '#ff8a3d'];
+function burst(x, y, n = 10, power = 1) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = (60 + Math.random() * 260) * power; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, life: 0.6 + Math.random() * 0.6, t: 0, r: 2 + Math.random() * 4, c: COLS[i % COLS.length], f: Math.random() < 0.4, rot: Math.random() * 6 }); }
+  if (parts.length > 600) parts.splice(0, parts.length - 600);
+}
+function drawParts(dt) {
+  cx.clearRect(0, 0, W, H);
+  parts = parts.filter(p => (p.t += dt) < p.life);
+  for (const p of parts) {
+    p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 8; const a = 1 - p.t / p.life;
+    cx.globalAlpha = a; cx.fillStyle = p.c;
+    if (p.f) { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.beginPath(); cx.ellipse(0, 0, p.r * 1.8, p.r * 0.7, 0, 0, 7); cx.fill(); cx.restore(); }
+    else { cx.beginPath(); cx.arc(p.x, p.y, p.r * a + 0.5, 0, 7); cx.fill(); }
+  }
+  cx.globalAlpha = 1;
+}
+const goose = $('#goose'); let lastSnd = 0;
+function pop(x, y, txt, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); document.body.append(el); setTimeout(() => el.remove(), 1000); }
+function click(x, y) {
+  const p = clickPower(); earn(p); S.clicks++;
+  const now = performance.now(); if (now - lastSnd > 70) { A.honk(1 + Math.min(0.3, S.clicks % 7 * 0.04)); lastSnd = now; }
+  burst(x, y, 9); pop(x, y - 10, '+' + fmt(p), p > 1e3 ? 'big' : '');
+  $('#gsvg').animate([{ transform: 'scale(1.0,1.0)' }, { transform: `scale(1.1,.9) rotate(${Math.random() * 8 - 4}deg)` }, { transform: 'scale(1,1)' }], { duration: 130, easing: 'ease-out' });
+  $('#beakg').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0)' }], { duration: 130 });
+  $('#hint').style.opacity = 0; $('#honks').textContent = fmt(S.honks);
+}
+goose.addEventListener('pointerdown', e => { e.preventDefault(); A.setup(); click(e.clientX, e.clientY); });
+goose.addEventListener('keydown', e => e.preventDefault()); // handled globally
+addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  A.setup();
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3)); return; }
+  if (e.code === 'KeyM') { const m = $('#mus'); m.checked = !m.checked; sfx.checked = m.checked; applySettings(); return; }
+  const d = /^Digit(\d)$/.exec(e.code); if (!d) return; const n = +d[1];
+  if (e.shiftKey && n >= 1 && n <= 4) { setQty(['1', '10', '100', 'max'][n - 1]); return; }
+  const i = (n + 9) % 10; if (i < BUILDINGS.length) buy(i);
+});
+
+// ---------- golden goose ----------
+const gold = $('#golden'); let goldAt = Date.now() + 25000 + Math.random() * 30000, goldGone = 0;
+function goldTick() {
+  const n = Date.now();
+  if (gold.hidden && n >= goldAt) { const st = $('#stage').getBoundingClientRect(); gold.style.left = (st.left + 20 + Math.random() * (st.width - 100)) + 'px'; gold.style.top = (st.top + 90 + Math.random() * (st.height - 220)) + 'px'; gold.hidden = false; goldGone = n + 13000; }
+  else if (!gold.hidden && n > goldGone) { gold.hidden = true; goldAt = n + 45000 + Math.random() * 60000; }
+}
+gold.addEventListener('pointerdown', e => {
+  e.preventDefault(); A.setup(); gold.hidden = true; goldAt = Date.now() + 60000 + Math.random() * 90000; S.golds++; A.golden();
+  const r = gold.getBoundingClientRect(), x = r.left + 30, y = r.top + 30; burst(x, y, 40, 1.4);
+  if (Math.random() < 0.55) { buffUntil = Date.now() + 20000; pop(x, y, 'HONK FRENZY x7!', 'big gold'); }
+  else { const g = Math.max(13, cps() * 600 + clickPower() * 30); earn(g); pop(x, y, '+' + fmt(g) + ' LUCKY!', 'big gold'); }
+});
+
+// ---------- rebirth ----------
+$('#rebirth').onclick = () => {
+  const g = eggGain(); if (g < 1) return;
+  if (!confirm(`Rebirth for ${g} Golden Egg${g > 1 ? 's' : ''}? Your honks, buildings and upgrades reset. Eggs and trophies stay.`)) return;
+  S.eggs += g; S.rebirths++; S.honks = 0; S.run = 0; S.b = BUILDINGS.map(() => 0); S.upg = new Set(); buffUntil = 0; upgKey = ''; A.rebirth();
+  burst(innerWidth / 2, innerHeight / 2, 120, 2); checkAch(); save(); refresh(true); toast(`<span>🥚</span><div><b>Reborn!</b><small>+${g} Golden Egg${g > 1 ? 's' : ''}. All honks now +${S.eggs * 10}%.</small></div>`, 'gold');
+};
+
+// ---------- ui wiring ----------
+function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+function setQty(q) { qty = q; document.querySelectorAll('#qty button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); refreshShop(); }
+document.querySelectorAll('#qty button').forEach(b => b.onclick = () => setQty(b.dataset.q));
+const sfx = $('#sfx'), mus = $('#mus'), vol = $('#vol');
+function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vol: +vol.value }; A.config(S.settings); }
+[sfx, mus, vol].forEach(el => el.oninput = applySettings);
+$('#exp').onclick = () => { save(); $('#savebox').value = btoa(localStorage.getItem(KEY)); $('#savebox').select(); };
+$('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
+$('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); buffUntil = 0; upgKey = achKey = ''; refresh(true); } };
+$('#mok').onclick = () => { $('#modal').hidden = true; };
+
+// ---------- boot / loop ----------
+let offlineMsg = '';
+if (load()) {
+  const away = Math.min((Date.now() - S.last) / 1000, OFFLINE_CAP);
+  if (away > 60 && baseCps() > 0) { const g = baseCps() * away * OFFLINE_RATE; earn(g); offlineMsg = `<h2>Welcome back!</h2><p>Your geese honked for <b>${fmtTime(away)}</b> while you were away (at ${OFFLINE_RATE * 100}% speed).</p><p class="big2">+${fmt(g)} honks</p>`; }
+}
+sfx.checked = S.settings.sfx; mus.checked = S.settings.mus; vol.value = S.settings.vol; A.config(S.settings);
+if (offlineMsg) { $('#mtxt').innerHTML = offlineMsg; $('#modal').hidden = false; }
+refresh(true);
+let prev = performance.now(), acc = 0, slow = 0;
+function frame(t) {
+  const dt = Math.min((t - prev) / 1000, 1); prev = t;
+  earn(cps() * dt); drawParts(dt); goldTick();
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); } }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setInterval(save, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', save);
+window.__honk = { get S() { return S; }, earn, save, refresh, cps, clickPower, eggGain };
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.0\.0\.1)$/) || location.search.includes('sw')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
