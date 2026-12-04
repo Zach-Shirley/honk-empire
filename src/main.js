@@ -1,15 +1,15 @@
 import './style.css';
 import { fmt, fmtTime } from './format.js';
-import { BUILDINGS, GROWTH, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS } from './data.js';
+import { PERKS, BUILDINGS, GROWTH, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS } from './data.js';
 import * as A from './audio.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
 const ALL_UPG = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...buildingUpgrades().map(u => ({ ...u, kind: 'b' })), ...GLOBAL_UPGRADES.map(u => ({ ...u, kind: 'g' }))];
 const UPG = Object.fromEntries(ALL_UPG.map(u => [u.id, u]));
-const OFFLINE_CAP = 8 * 3600, OFFLINE_RATE = 0.5;
+const lvl = id => S.perks[id] || 0;
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, spent: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let qty = '1', buffUntil = 0, tab = 'shop';
 
@@ -18,7 +18,7 @@ function load(str) {
     const d = JSON.parse(str ?? localStorage.getItem(KEY));
     if (!d || typeof d.honks !== 'number') return false;
     const f = fresh();
-    S = { ...f, ...d, b: BUILDINGS.map((_, i) => d.b?.[i] || 0), upg: new Set((d.upg || []).filter(id => UPG[id])), ach: new Set(d.ach || []), settings: { ...f.settings, ...(d.settings || {}) } };
+    S = { ...f, ...d, b: BUILDINGS.map((_, i) => d.b?.[i] || 0), upg: new Set((d.upg || []).filter(id => UPG[id])), ach: new Set(d.ach || []), perks: { ...(d.perks || {}) }, settings: { ...f.settings, ...(d.settings || {}) } };
     return true;
   } catch { return false; }
 }
@@ -27,6 +27,7 @@ function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stri
 // ---------- math ----------
 const bmult = i => Math.pow(2, [...S.upg].filter(id => UPG[id].kind === 'b' && UPG[id].bi === i).length);
 const eggMult = () => 1 + 0.1 * S.eggs;
+const eggsFree = () => S.eggs - S.spent;
 const trophyMult = () => 1 + 0.01 * S.ach.size;
 const buffOn = () => Date.now() < buffUntil;
 function globalMult() {
@@ -39,12 +40,12 @@ const cps = () => baseCps() * (buffOn() ? 7 : 1);
 function clickPower() {
   let cm = 1, pct = 0;
   for (const id of S.upg) { const u = UPG[id]; if (u.kind === 'click') { if (u.mult) cm *= u.mult; if (u.pct) pct += u.pct; } }
-  return cm * globalMult() * (buffOn() ? 7 : 1) + pct * cps();
+  return cm * [1, 2, 4][lvl('beak')] * globalMult() * (buffOn() ? 7 : 1) + pct * cps();
 }
-const costOf = (i, n, k) => BUILDINGS[i].base * Math.pow(GROWTH, n) * (Math.pow(GROWTH, k) - 1) / (GROWTH - 1);
-function maxAfford(i) { const first = BUILDINGS[i].base * Math.pow(GROWTH, S.b[i]); return Math.max(0, Math.floor(Math.log(1 + S.honks * (GROWTH - 1) / first) / Math.log(GROWTH))); }
+const costOf = (i, n, k) => (1 - 0.05 * lvl('disc')) * BUILDINGS[i].base * Math.pow(GROWTH, n) * (Math.pow(GROWTH, k) - 1) / (GROWTH - 1);
+function maxAfford(i) { const first = (1 - 0.05 * lvl('disc')) * BUILDINGS[i].base * Math.pow(GROWTH, S.b[i]); return Math.max(0, Math.floor(Math.log(1 + S.honks * (GROWTH - 1) / first) / Math.log(GROWTH))); }
 function buyCount(i) { return qty === 'max' ? Math.max(1, maxAfford(i)) : +qty; }
-const eggGain = () => Math.floor(Math.sqrt(S.run / 1e7));
+const eggGain = () => Math.floor(Math.sqrt(S.run / 1e6) * (1 + 0.1 * lvl('lucky')));
 
 function earn(n) { S.honks += n; S.lifetime += n; S.run += n; }
 
@@ -101,15 +102,25 @@ function refreshReb() {
   const g = eggGain();
   $('#eggs').textContent = S.eggs; $('#eggbonus').textContent = '+' + S.eggs * 10 + '%'; $('#eggnext').textContent = '+' + g;
   const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth for ${g} egg${g > 1 ? 's' : ''}`;
-  $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e7)} honks in one run to unlock your first egg (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
+  $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e6)} honks in one run to unlock your first egg (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
 }
+let perkKey = '';
+function refreshPerks() {
+  const key = JSON.stringify(S.perks) + S.eggs + S.spent; if (key === perkKey) return; perkKey = key;
+  $('#perks').innerHTML = `<h3>Egg Shop <small>${eggsFree()} eggs to spend</small></h3>` + PERKS.map(p => {
+    const l = lvl(p.id), max = p.costs.length, c = p.costs[l];
+    return `<button class="perk ${l < max && eggsFree() >= c ? 'can' : ''}" data-p="${p.id}" ${l >= max ? 'disabled' : ''}><span class="bi">${p.icon}</span><span class="bt"><b>${p.name} <em>${l}/${max}</em></b><small>${l ? 'Now: ' + p.desc(l) : ''}${l && l < max ? '<br>' : ''}${l < max ? 'Next: ' + p.desc(l + 1) : ''}</small></span><span class="cost eggc">${l >= max ? 'MAX' : c}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.perk').forEach(b => b.onclick = () => buyPerk(b.dataset.p));
+}
+function buyPerk(id) { const p = PERKS.find(x => x.id === id), l = lvl(id); if (l >= p.costs.length || eggsFree() < p.costs[l]) { A.nope(); return; } S.spent += p.costs[l]; S.perks[id] = l + 1; A.buy(); perkKey = ''; checkAch(); refresh(true); }
 function refreshHud() {
   $('#honks').textContent = fmt(S.honks); const c = cps(); $('#cps').textContent = fmt(c);
   const m = globalMult(); $('#mult').textContent = m > 1.001 ? `x${m.toFixed(2)}` : ''; $('#mult').hidden = m <= 1.001;
   document.title = S.honks >= 1 ? `${fmt(S.honks)} honks · Goose Clicker` : 'Goose Clicker';
   const bf = $('#buff'), left = buffUntil - Date.now(); bf.hidden = left <= 0; if (left > 0) bf.textContent = `🔥 Honk Frenzy x7 · ${Math.ceil(left / 1000)}s`;
 }
-function refresh(force) { refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }
+function refresh(force) { refreshPerks(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }
 function refreshHat() {
   const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join(''); if (h.dataset.k === key) return; h.dataset.k = key;
   h.innerHTML = (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
@@ -157,9 +168,9 @@ goose.addEventListener('keydown', e => e.preventDefault()); // handled globally
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea')) return;
   A.setup();
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3)); return; }
-  if (e.code === 'KeyM') { const m = $('#mus'); m.checked = !m.checked; sfx.checked = m.checked; applySettings(); return; }
-  const d = /^Digit(\d)$/.exec(e.code); if (!d) return; const n = +d[1];
+  if ((e.code === 'Space' || e.code === 'Enter') && (!e.target.matches('button') || e.target === goose)) { e.preventDefault(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3)); return; }
+  if (e.code === 'KeyM') { const on = !(sfx.checked || mus.checked); sfx.checked = mus.checked = on; applySettings(); toast(`<span>${on ? '🔊' : '🔇'}</span><div><b>Sound ${on ? 'on' : 'off'}</b></div>`); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const d = /^Digit(\d)$/.exec(e.code); if (!d) return; const n = +d[1];
   if (e.shiftKey && n >= 1 && n <= 4) { setQty(['1', '10', '100', 'max'][n - 1]); return; }
   const i = (n + 9) % 10; if (i < BUILDINGS.length) buy(i);
 });
@@ -169,12 +180,12 @@ const gold = $('#golden'); let goldAt = Date.now() + 25000 + Math.random() * 300
 function goldTick() {
   const n = Date.now();
   if (gold.hidden && n >= goldAt) { const st = $('#stage').getBoundingClientRect(); gold.style.left = (st.left + 20 + Math.random() * (st.width - 100)) + 'px'; gold.style.top = (st.top + 90 + Math.random() * (st.height - 220)) + 'px'; gold.hidden = false; goldGone = n + 13000; }
-  else if (!gold.hidden && n > goldGone) { gold.hidden = true; goldAt = n + 45000 + Math.random() * 60000; }
+  else if (!gold.hidden && n > goldGone) { gold.hidden = true; goldAt = n + (45000 + Math.random() * 60000) * (1 - 0.3 * lvl('gold')); }
 }
 gold.addEventListener('pointerdown', e => {
-  e.preventDefault(); A.setup(); gold.hidden = true; goldAt = Date.now() + 60000 + Math.random() * 90000; S.golds++; A.golden();
+  e.preventDefault(); A.setup(); gold.hidden = true; goldAt = Date.now() + (60000 + Math.random() * 90000) * (1 - 0.3 * lvl('gold')); S.golds++; A.golden();
   const r = gold.getBoundingClientRect(), x = r.left + 30, y = r.top + 30; burst(x, y, 40, 1.4);
-  if (Math.random() < 0.55) { buffUntil = Date.now() + 20000; pop(x, y, 'HONK FRENZY x7!', 'big gold'); }
+  if (Math.random() < 0.55) { buffUntil = Date.now() + 20000 + 10000 * lvl('gold'); pop(x, y, 'HONK FRENZY x7!', 'big gold'); }
   else { const g = Math.max(13, cps() * 600 + clickPower() * 30); earn(g); pop(x, y, '+' + fmt(g) + ' LUCKY!', 'big gold'); }
 });
 
@@ -182,7 +193,7 @@ gold.addEventListener('pointerdown', e => {
 $('#rebirth').onclick = () => {
   const g = eggGain(); if (g < 1) return;
   if (!confirm(`Rebirth for ${g} Golden Egg${g > 1 ? 's' : ''}? Your honks, buildings and upgrades reset. Eggs and trophies stay.`)) return;
-  S.eggs += g; S.rebirths++; S.honks = 0; S.run = 0; S.b = BUILDINGS.map(() => 0); S.upg = new Set(); buffUntil = 0; upgKey = ''; A.rebirth();
+  S.eggs += g; S.rebirths++; S.honks = 0; S.run = 0; S.b = BUILDINGS.map(() => 0); S.b[0] = 10 * lvl('head'); S.b[1] = 3 * lvl('head'); S.upg = new Set(); buffUntil = 0; upgKey = ''; A.rebirth();
   burst(innerWidth / 2, innerHeight / 2, 120, 2); checkAch(); save(); refresh(true); toast(`<span>🥚</span><div><b>Reborn!</b><small>+${g} Golden Egg${g > 1 ? 's' : ''}. All honks now +${S.eggs * 10}%.</small></div>`, 'gold');
 };
 
@@ -196,22 +207,22 @@ function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vo
 [sfx, mus, vol].forEach(el => el.oninput = applySettings);
 $('#exp').onclick = () => { save(); $('#savebox').value = btoa(localStorage.getItem(KEY)); $('#savebox').select(); };
 $('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
-$('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); buffUntil = 0; upgKey = achKey = ''; refresh(true); } };
+$('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); perkKey = ''; buffUntil = 0; upgKey = achKey = ''; refresh(true); } };
 $('#mok').onclick = () => { $('#modal').hidden = true; };
 
 // ---------- boot / loop ----------
 let offlineMsg = '';
 if (load()) {
-  const away = Math.min((Date.now() - S.last) / 1000, OFFLINE_CAP);
-  if (away > 60 && baseCps() > 0) { const g = baseCps() * away * OFFLINE_RATE; earn(g); offlineMsg = `<h2>Welcome back!</h2><p>Your geese honked for <b>${fmtTime(away)}</b> while you were away (at ${OFFLINE_RATE * 100}% speed).</p><p class="big2">+${fmt(g)} honks</p>`; }
+  const cap = (8 + 4 * lvl('off')) * 3600, rate = 0.5 + 0.25 * lvl('off'); const away = Math.max(0, Math.min((Date.now() - S.last) / 1000, cap));
+  if (away > 60 && baseCps() > 0) { const g = baseCps() * away * rate; earn(g); offlineMsg = `<h2>Welcome back!</h2><p>Your geese honked for <b>${fmtTime(away)}</b> while you were away (at ${Math.round(rate * 100)}% speed).</p><p class="big2">+${fmt(g)} honks</p>`; }
 }
 sfx.checked = S.settings.sfx; mus.checked = S.settings.mus; vol.value = S.settings.vol; A.config(S.settings);
 if (offlineMsg) { $('#mtxt').innerHTML = offlineMsg; $('#modal').hidden = false; }
 refresh(true);
-let prev = performance.now(), acc = 0, slow = 0;
+let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
-  earn(cps() * dt); drawParts(dt); goldTick();
+  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * [0, 2, 4, 8][lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick();
   acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); } }
   requestAnimationFrame(frame);
 }
@@ -219,7 +230,7 @@ requestAnimationFrame(frame);
 setInterval(save, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
-window.__honk = { get S() { return S; }, earn, save, refresh, cps, clickPower, eggGain };
+window.__honk = { get S() { return S; }, buy, buyUpg, visibleUpgrades, setQty, earn, save, refresh, cps, clickPower, eggGain };
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.0\.0\.1)$/) || location.search.includes('sw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
