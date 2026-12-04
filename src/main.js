@@ -106,7 +106,7 @@ function refreshReb() {
 function refreshHud() {
   $('#honks').textContent = fmt(S.honks); const c = cps(); $('#cps').textContent = fmt(c);
   const m = globalMult(); $('#mult').textContent = m > 1.001 ? `x${m.toFixed(2)}` : ''; $('#mult').hidden = m <= 1.001;
-  document.title = S.honks >= 1 ? `${fmt(S.honks)} honks · Honk Empire` : 'Honk Empire';
+  document.title = S.honks >= 1 ? `${fmt(S.honks)} honks · Goose Clicker` : 'Goose Clicker';
   const bf = $('#buff'), left = buffUntil - Date.now(); bf.hidden = left <= 0; if (left > 0) bf.textContent = `🔥 Honk Frenzy x7 · ${Math.ceil(left / 1000)}s`;
 }
 function refresh(force) { refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }

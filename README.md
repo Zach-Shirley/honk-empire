@@ -1,6 +1,6 @@
-# Honk Empire
+# Goose Clicker
 
-Click the goose. Build an empire of honks. Rebirth into Golden Eggs.
+Click the goose. Build an empire of honks. Rebirth into Golden Eggs. (Repo name: honk-empire.)
 
 An original idle/incremental clicker: ten buildings, tiered upgrades, 45 trophies, Golden Goose events, a rebirth loop, offline earnings, and a fully synthesized soundtrack. Saves in your browser; installable and playable offline.
 

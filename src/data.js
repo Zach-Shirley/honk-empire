@@ -1,5 +1,5 @@
 import { fmt } from './format.js';
-// Honk Empire game data — all original.
+// Goose Clicker game data — all original.
 export const BUILDINGS = [
   { id: 'crumbs', name: 'Crumb Bucket', icon: '🍞', base: 15, cps: 0.1, desc: 'A bucket of suspicious bread. The goose approves.' },
   { id: 'intern', name: 'Pond Intern', icon: '🧑‍💼', base: 100, cps: 1, desc: 'Unpaid. Honks on your behalf.' },
