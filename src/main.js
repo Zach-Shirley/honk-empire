@@ -11,6 +11,7 @@ const lvl = id => S.perks[id] || 0;
 
 const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
+let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
 
 function load(str) {
@@ -107,7 +108,7 @@ function refreshReb() {
   const g = eggGain();
   $('#eggs').textContent = S.eggs; $('#eggbonus').textContent = '+' + S.eggs * 10 + '%'; $('#eggnext').textContent = '+' + g;
   const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth for ${g} egg${g > 1 ? 's' : ''}`;
-  $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e6)} honks in one run to unlock your first egg (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
+  $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e6)} honks in one run to ${S.eggs || S.rebirths ? 'earn more eggs' : 'unlock your first egg'} (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
 }
 function refreshAsc() {
   const g = crownGain(), el = $('#asc');
@@ -138,7 +139,7 @@ function buyPerk(id) { const p = PERKS.find(x => x.id === id), l = lvl(id); if (
 function refreshStats() {
   if (tab !== 'stat') return;
   const own = S.b.reduce((a, b) => a + b, 0), up = S.upg.size;
-  const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
+  const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Best click combo', S.bestCombo || 0], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
     ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', '+' + S.eggs * 10 + '%'], ['Trophy bonus', '+' + S.ach.size + '%'],
     ['Golden Geese caught', S.golds], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
@@ -148,6 +149,7 @@ function refreshStats() {
 function refreshHud() {
   $('#honks').textContent = fmt(S.honks); const c = cps(); $('#cps').textContent = fmt(c);
   const m = globalMult(); $('#mult').textContent = m > 1.001 ? `x${m.toFixed(2)}` : ''; $('#mult').hidden = m <= 1.001;
+  if (combo && performance.now() - comboT > 650) { combo = 0; $('#combo').hidden = true; }
   document.title = S.honks >= 1 ? `${fmt(S.honks)} honks · Goose Clicker` : 'Goose Clicker';
   goose.classList.toggle('aura', prodBuff() > 1 || clickBuff() > 1);
   const bf = $('#buff'), n = Date.now(), act = liveBuffs().map(b => `${b.icon} ${b.name} · ${Math.ceil((b.until - n) / 1000)}s`);
@@ -192,8 +194,11 @@ function drawParts(dt) {
 }
 const goose = $('#goose'); let lastSnd = 0;
 function pop(x, y, txt, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); document.body.append(el); setTimeout(() => el.remove(), 1000); }
+function comboMult() { return 1 + Math.min(1, combo / 100); }
 function click(x, y) {
-  const p = clickPower(); earn(p); S.clicks++;
+  const t = performance.now(); combo = t - comboT < 650 ? combo + 1 : 1; comboT = t; if (combo > (S.bestCombo || 0)) S.bestCombo = combo;
+  const p = clickPower() * comboMult(); earn(p); S.clicks++;
+  const cb = $('#combo'); cb.hidden = combo < 10; cb.textContent = `Combo ${combo} · x${comboMult().toFixed(2)}`;
   const now = performance.now(); if (now - lastSnd > 70) { A.honk(1 + Math.min(0.3, S.clicks % 7 * 0.04)); lastSnd = now; }
   burst(x, y, 9); pop(x, y - 10, '+' + fmt(p), p > 1e3 ? 'big' : '');
   $('#gsvg').animate([{ transform: 'scale(1.0,1.0)' }, { transform: `scale(1.1,.9) rotate(${Math.random() * 8 - 4}deg)` }, { transform: 'scale(1,1)' }], { duration: 130, easing: 'ease-out' });

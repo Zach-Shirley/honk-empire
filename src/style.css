@@ -94,3 +94,5 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 #goose.aura{filter:drop-shadow(0 0 30px #ffc933) drop-shadow(0 0 70px #ff3d71)}
 .asc{margin-top:12px;text-align:center;background:radial-gradient(circle at 50% 0,#2a1d5e,var(--panel) 70%)}.asc h2{margin:0 0 6px}.asc .egg{filter:drop-shadow(0 0 20px var(--vio))}.asc p{color:var(--mut)}.asc small{display:block;margin-top:10px;color:var(--mut)}.asc .stats b{color:#cdb4ff}
 @media (prefers-reduced-motion:reduce){#goose{animation:none}}
+
+#combo{position:absolute;top:8px;left:50%;transform:translateX(-50%);margin:0;z-index:3;background:#ff3d7133;color:#ffd1dc;white-space:nowrap}

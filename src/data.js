@@ -87,6 +87,7 @@ export const ACHIEVEMENTS = (() => {
   [1, 3, 10].forEach(n => a.push({ id: `asc${n}`, name: n === 1 ? 'Ascended' : `${n} Crowns`, desc: n === 1 ? 'Ascend for the first time.' : `Own ${n} Celestial Crowns.`, test: s => s.crowns >= n, icon: '👑' }));
   [1e24, 1e30].forEach(n => a.push({ id: `tot${n}`, name: `${fmt(n)} Honks`, desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '🌌' }));
   [1e15, 1e18].forEach(n => a.push({ id: `cpsx${n}`, name: `${fmt(n)} per second`, desc: `Reach ${fmt(n)} honks per second.`, test: s => s.peakCps >= n, icon: '🚀' }));
+  [[25,'Warm-Up'],[50,'On a Roll'],[100,'Honk Storm'],[200,'Unstoppable']].forEach(([n, nm]) => a.push({ id: `combo${n}`, name: nm, desc: `Reach a ${n}-click combo.`, test: s => (s.bestCombo || 0) >= n, icon: '🔥' }));
   [250, 500].forEach(n => a.push({ id: `clk${n}k`, name: `${n}K Clicks`, desc: `Click ${n},000 times.`, test: s => s.clicks >= n * 1000, icon: '🖱️' }));
   [300, 2000].forEach(n => a.push({ id: `eggz${n}`, name: `${n} Golden Eggs`, desc: `Own ${n} Golden Eggs at once.`, test: s => s.eggs >= n, icon: '🥇' }));
   a.push({ id: 'allperk', name: 'Fully Stocked', desc: 'Max out every Egg Shop perk.', test: s => PERKS.every(p => (s.perks[p.id] || 0) >= p.costs.length), icon: '🏅' });
