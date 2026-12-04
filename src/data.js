@@ -76,6 +76,12 @@ export const ACHIEVEMENTS = (() => {
   [50, 100].forEach(n => a.push({ id: `upg${n}`, name: `${n} Upgrades`, desc: `Own ${n} upgrades at once.`, test: s => s.upg.size >= n, icon: '🧰' }));
   [25, 100].forEach(n => a.push({ id: `gold${n}`, name: n === 25 ? 'Golden Gatherer' : 'Goose Tycoon', desc: `Catch ${n} Golden Geese.`, test: s => s.golds >= n, icon: '🌟' }));
   [1e4, 1e6].forEach(n => a.push({ id: `pwr${n}`, name: `${fmt(n)} per click`, desc: `Make a single click worth ${fmt(n)} honks.`, test: s => s.peakClick >= n, icon: '💥' }));
+  [1, 10, 25].forEach(n => a.push({ id: `ev${n}`, name: n === 1 ? 'Surprise!' : `${n} Surprises`, desc: `See ${n} random event${n > 1 ? 's' : ''} (Parade, Bread Truck, Sale).`, test: s => s.events >= n, icon: '🎉' }));
+  [3600, 36000, 180000].forEach((n, i) => a.push({ id: `play${n}`, name: ['One Hour of Honk', 'Ten Hours of Honk', 'Honk Veteran'][i], desc: `Play for ${n / 3600} hours.`, test: s => s.play >= n, icon: '⏱️' }));
+  a.push({ id: 'away1', name: 'Honking in Your Sleep', desc: 'Earn honks while you are away.', test: s => s.offlineTrips >= 1, icon: '😴' });
+  a.push({ id: 'away2', name: 'Night Owl', desc: 'Earn honks while away 10 times.', test: s => s.offlineTrips >= 10, icon: '🦉' });
+  [100, 500, 1000].forEach(n => a.push({ id: `bld${n}`, name: `${n} Buildings`, desc: `Own ${n} buildings at once.`, test: s => s.b.reduce((x, y) => x + y, 0) >= n, icon: '🏘️' }));
+  a.push({ id: 'allb', name: 'One of Everything', desc: 'Own at least one of every building.', test: s => s.b.every(x => x > 0), icon: '🧩' });
   a.push({ id: 'perk1', name: 'Shopper', desc: 'Buy an Egg Shop perk.', test: s => Object.values(s.perks).some(v => v > 0), icon: '🛒' });
   a.push({ id: 'upg20', name: 'Upgrade Addict', desc: 'Buy 20 upgrades.', test: s => s.upg.size >= 20, icon: '🛒' });
   return a;
