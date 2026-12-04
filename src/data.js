@@ -13,6 +13,8 @@ export const BUILDINGS = [
   { id: 'god', name: 'Time-Honk Machine', icon: '⏳', base: 7.5e10, cps: 3.6e+08, desc: 'Honks yesterday so you have more today.' },
   { id: 'moon', name: 'Moon Base', icon: '🌙', base: 1e12, cps: 6e+09, desc: 'One small honk for goose, one giant honk for goosekind.' },
   { id: 'sing', name: 'Honk Singularity', icon: '🕳️', base: 1.4e13, cps: 7.5e+10, desc: 'Everything eventually honks.' },
+  { id: 'multi', name: 'Honk Multiverse', icon: '🪐', base: 2.1e14, cps: 3.8e11, desc: 'Every universe has a goose. Every goose honks.' },
+  { id: 'great', name: 'The Great Goose', icon: '🦢', base: 3.3e15, cps: 6e12, desc: 'The first goose. The last honk.' },
 ];
 export const GROWTH = 1.13;
 // Golden Egg shop: permanent perks bought with unspent eggs.
@@ -82,6 +84,13 @@ export const ACHIEVEMENTS = (() => {
   a.push({ id: 'away2', name: 'Night Owl', desc: 'Earn honks while away 10 times.', test: s => s.offlineTrips >= 10, icon: '🦉' });
   [100, 500, 1000].forEach(n => a.push({ id: `bld${n}`, name: `${n} Buildings`, desc: `Own ${n} buildings at once.`, test: s => s.b.reduce((x, y) => x + y, 0) >= n, icon: '🏘️' }));
   a.push({ id: 'allb', name: 'One of Everything', desc: 'Own at least one of every building.', test: s => s.b.every(x => x > 0), icon: '🧩' });
+  [1, 3, 10].forEach(n => a.push({ id: `asc${n}`, name: n === 1 ? 'Ascended' : `${n} Crowns`, desc: n === 1 ? 'Ascend for the first time.' : `Own ${n} Celestial Crowns.`, test: s => s.crowns >= n, icon: '👑' }));
+  [1e24, 1e30].forEach(n => a.push({ id: `tot${n}`, name: `${fmt(n)} Honks`, desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '🌌' }));
+  [1e15, 1e18].forEach(n => a.push({ id: `cpsx${n}`, name: `${fmt(n)} per second`, desc: `Reach ${fmt(n)} honks per second.`, test: s => s.peakCps >= n, icon: '🚀' }));
+  [250, 500].forEach(n => a.push({ id: `clk${n}k`, name: `${n}K Clicks`, desc: `Click ${n},000 times.`, test: s => s.clicks >= n * 1000, icon: '🖱️' }));
+  [300, 2000].forEach(n => a.push({ id: `eggz${n}`, name: `${n} Golden Eggs`, desc: `Own ${n} Golden Eggs at once.`, test: s => s.eggs >= n, icon: '🥇' }));
+  a.push({ id: 'allperk', name: 'Fully Stocked', desc: 'Max out every Egg Shop perk.', test: s => PERKS.every(p => (s.perks[p.id] || 0) >= p.costs.length), icon: '🏅' });
+  a.push({ id: 'twelve', name: 'Tycoon Tier', desc: 'Own The Great Goose.', test: s => s.b[13] > 0, icon: '🦢' });
   a.push({ id: 'perk1', name: 'Shopper', desc: 'Buy an Egg Shop perk.', test: s => Object.values(s.perks).some(v => v > 0), icon: '🛒' });
   a.push({ id: 'upg20', name: 'Upgrade Addict', desc: 'Buy 20 upgrades.', test: s => s.upg.size >= 20, icon: '🛒' });
   return a;

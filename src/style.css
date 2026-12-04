@@ -88,3 +88,9 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 #tabs button[data-t=stat]{flex:0 0 44px}
 #buff{line-height:1.5;text-align:center;border-radius:16px}
 @media (max-width:760px){#buff{font-size:.66rem;line-height:1.3;bottom:3px;left:4px;text-align:left;padding:3px 8px;margin:0;border-radius:10px;opacity:.92}}
+
+#goose{animation:bob 3.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+#eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#goose.aura{filter:drop-shadow(0 0 30px #ffc933) drop-shadow(0 0 70px #ff3d71)}
+.asc{margin-top:12px;text-align:center;background:radial-gradient(circle at 50% 0,#2a1d5e,var(--panel) 70%)}.asc h2{margin:0 0 6px}.asc .egg{filter:drop-shadow(0 0 20px var(--vio))}.asc p{color:var(--mut)}.asc small{display:block;margin-top:10px;color:var(--mut)}.asc .stats b{color:#cdb4ff}
+@media (prefers-reduced-motion:reduce){#goose{animation:none}}

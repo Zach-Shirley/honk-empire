@@ -9,7 +9,7 @@ const ALL_UPG = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...build
 const UPG = Object.fromEntries(ALL_UPG.map(u => [u.id, u]));
 const lvl = id => S.perks[id] || 0;
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
 
@@ -35,7 +35,7 @@ const clickBuff = () => liveBuffs().reduce((m, b) => m * (b.click || 1), 1);
 const boomOf = i => liveBuffs().reduce((m, b) => m * (b.bi === i ? b.m : 1), 1);
 function addBuff(b) { buffs = buffs.filter(x => x.id !== b.id || (x.bi !== undefined && x.bi !== b.bi)); buffs.push(b); }
 function globalMult() {
-  let m = eggMult() * trophyMult();
+  let m = eggMult() * trophyMult() * (1 + S.crowns);
   for (const id of S.upg) if (UPG[id].kind === 'g') m *= UPG[id].mult;
   return m;
 }
@@ -49,7 +49,8 @@ function clickPower() {
 const costOf = (i, n, k) => (Date.now() < saleUntil ? 0.8 : 1) * (1 - 0.05 * lvl('disc')) * BUILDINGS[i].base * Math.pow(GROWTH, n) * (Math.pow(GROWTH, k) - 1) / (GROWTH - 1);
 function maxAfford(i) { const first = (Date.now() < saleUntil ? 0.8 : 1) * (1 - 0.05 * lvl('disc')) * BUILDINGS[i].base * Math.pow(GROWTH, S.b[i]); return Math.max(0, Math.floor(Math.log(1 + S.honks * (GROWTH - 1) / first) / Math.log(GROWTH))); }
 function buyCount(i) { return qty === 'max' ? Math.max(1, maxAfford(i)) : +qty; }
-const eggGain = () => Math.floor(Math.sqrt(S.run / 1e6) * (1 + 0.1 * lvl('lucky')));
+const eggGain = () => Math.floor(Math.sqrt(S.run / 1e6) * (1 + 0.1 * lvl('lucky') + 0.25 * S.crowns));
+const crownGain = () => Math.floor(Math.sqrt(S.eggs / 25));
 
 function earn(n) { S.honks += n; S.lifetime += n; S.run += n; }
 
@@ -63,7 +64,7 @@ const rows = BUILDINGS.map((b, i) => {
 function buy(i) {
   const k = buyCount(i), c = costOf(i, S.b[i], k);
   if (S.honks < c) { A.nope(); shake(rows[i]); return; }
-  S.honks -= c; S.b[i] += k; A.buy(); refresh(true);
+  S.honks -= c; S.b[i] += k; A.buy(i); refresh(true);
 }
 function shake(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 200); }
 function refreshShop() {
@@ -108,6 +109,22 @@ function refreshReb() {
   const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth for ${g} egg${g > 1 ? 's' : ''}`;
   $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e6)} honks in one run to unlock your first egg (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
 }
+function refreshAsc() {
+  const g = crownGain(), el = $('#asc');
+  const key = `${g}|${S.crowns}|${S.eggs}`; if (el.dataset.k === key) return; el.dataset.k = key;
+  el.innerHTML = `<div class="egg">👑</div><h2>Ascension</h2><p>The second prestige. Ascend to trade <b>all Golden Eggs and Egg Shop perks</b> for <b>Celestial Crowns</b>. Each crown makes <b>all honks x(1 + crowns)</b> and gives <b>+25% eggs</b> on rebirth. Crowns are forever.</p>
+  <div class="stats"><div><small>Crowns</small><b>${S.crowns}</b></div><div><small>Honk bonus</small><b>x${1 + S.crowns}</b></div><div><small>Ascend now for</small><b>+${g}</b></div></div>
+  <button id="ascend" class="big" ${g < 1 ? 'disabled' : ''}>${g < 1 ? 'Need 25 Golden Eggs' : `Ascend for ${g} crown${g > 1 ? 's' : ''}`}</button>
+  <small>${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'} so far. Trophies and stats are kept.</small>`;
+  const b = $('#ascend'); if (b) b.onclick = ascend;
+}
+function ascend() {
+  const g = crownGain(); if (g < 1) return;
+  if (!confirm(`Ascend for ${g} Celestial Crown${g > 1 ? 's' : ''}? You lose ALL ${S.eggs} Golden Eggs, your Egg Shop perks, honks, buildings and upgrades. Crowns are permanent.`)) return;
+  S.crowns += g; S.ascensions++; S.eggs = 0; S.spent = 0; S.perks = {}; S.rebirths = S.rebirths; S.honks = 0; S.run = 0; S.b = BUILDINGS.map(() => 0); S.upg = new Set(); buffs = []; saleUntil = 0; upgKey = ''; perkKey = '';
+  A.ascend(); burst(innerWidth / 2, innerHeight / 2, 200, 2.4); checkAch(); save(); refresh(true);
+  toast(`<span>👑</span><div><b>Ascended!</b><small>+${g} crown${g > 1 ? 's' : ''}. All honks now x${1 + S.crowns}.</small></div>`, 'gold');
+}
 let perkKey = '';
 function refreshPerks() {
   const key = JSON.stringify(S.perks) + S.eggs + S.spent; if (key === perkKey) return; perkKey = key;
@@ -123,7 +140,7 @@ function refreshStats() {
   const own = S.b.reduce((a, b) => a + b, 0), up = S.upg.size;
   const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
-    ['Rebirths', S.rebirths], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', '+' + S.eggs * 10 + '%'], ['Trophy bonus', '+' + S.ach.size + '%'],
+    ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', '+' + S.eggs * 10 + '%'], ['Trophy bonus', '+' + S.ach.size + '%'],
     ['Golden Geese caught', S.golds], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
     ['Time played', fmtTime(S.play)], ['Earned while away', fmt(S.offlineEarned) + ` (${S.offlineTrips} trip${S.offlineTrips === 1 ? '' : 's'})`]];
   $('#statbox').innerHTML = '<h3>Stats</h3>' + rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
@@ -132,14 +149,15 @@ function refreshHud() {
   $('#honks').textContent = fmt(S.honks); const c = cps(); $('#cps').textContent = fmt(c);
   const m = globalMult(); $('#mult').textContent = m > 1.001 ? `x${m.toFixed(2)}` : ''; $('#mult').hidden = m <= 1.001;
   document.title = S.honks >= 1 ? `${fmt(S.honks)} honks · Goose Clicker` : 'Goose Clicker';
+  goose.classList.toggle('aura', prodBuff() > 1 || clickBuff() > 1);
   const bf = $('#buff'), n = Date.now(), act = liveBuffs().map(b => `${b.icon} ${b.name} · ${Math.ceil((b.until - n) / 1000)}s`);
   if (n < saleUntil) act.push(`🏷️ Bread Sale -20% · ${Math.ceil((saleUntil - n) / 1000)}s`);
   bf.hidden = !act.length; if (act.length) bf.innerHTML = act.join('<br>');
 }
-function refresh(force) { refreshPerks(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }
+function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }
 function refreshHat() {
-  const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join(''); if (h.dataset.k === key) return; h.dataset.k = key;
-  h.innerHTML = (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
+  const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join('') + S.crowns; if (h.dataset.k === key) return; h.dataset.k = key;
+  h.innerHTML = (S.crowns ? `<ellipse cx="160" cy="${S.upg.has('g1') || S.upg.has('g5') ? -4 : 10}" rx="34" ry="8" fill="none" stroke="#ffe27a" stroke-width="4" opacity=".9"><animate attributeName="opacity" values=".6;1;.6" dur="2s" repeatCount="indefinite"/></ellipse>` : '') + (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
     (S.upg.has('g1') ? '<g transform="rotate(-8 160 30)"><rect x="132" y="6" width="56" height="26" rx="5" fill="#1a1230"/><rect x="120" y="28" width="80" height="9" rx="4.5" fill="#1a1230"/><rect x="132" y="22" width="56" height="6" fill="#ff3d71"/></g>' : '') +
     (S.upg.has('g2') ? '<circle cx="169" cy="52" r="13" fill="none" stroke="#ffd36e" stroke-width="3"/><path d="M169 65q4 20-6 36" stroke="#ffd36e" stroke-width="1.5" fill="none"/>' : '') +
     (S.upg.has('g5') ? '<path d="M138 14l8-18 12 12 10-16 10 16 12-12 8 18z" fill="#ffc933" stroke="#ff9b00" stroke-width="2" transform="translate(-2 4)"/>' : '');
@@ -158,8 +176,11 @@ function burst(x, y, n = 10, power = 1) {
   for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = (60 + Math.random() * 260) * power; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, life: 0.6 + Math.random() * 0.6, t: 0, r: 2 + Math.random() * 4, c: COLS[i % COLS.length], f: Math.random() < 0.4, rot: Math.random() * 6 }); }
   if (parts.length > 600) parts.splice(0, parts.length - 600);
 }
+const motes = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), s: 0.01 + Math.random() * 0.03, r: 0.6 + Math.random() * 1.6, p: Math.random() * 6 }));
 function drawParts(dt) {
   cx.clearRect(0, 0, W, H);
+  for (const m of motes) { m.y -= m.s * dt; m.p += dt; if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); } cx.globalAlpha = 0.12 + 0.1 * Math.sin(m.p * 2); cx.fillStyle = '#ffb3c8'; cx.beginPath(); cx.arc(m.x * W + Math.sin(m.p) * 6, m.y * H, m.r, 0, 7); cx.fill(); }
+  cx.globalAlpha = 1;
   parts = parts.filter(p => (p.t += dt) < p.life);
   for (const p of parts) {
     p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 8; const a = 1 - p.t / p.life;
@@ -253,7 +274,7 @@ let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
   const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * [0, 2, 4, 8][lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); S.play += dt;
-  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshStats(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); } }
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

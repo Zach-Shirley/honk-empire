@@ -29,7 +29,8 @@ function blip(freq, dur = 0.12, type = 'triangle', peak = 0.2, delay = 0) {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq; env(g, t, 0.005, dur, peak);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
 }
-export const buy = () => { blip(520, .1); blip(780, .12, 'triangle', .2, .06); };
+export const buy = (i = 0) => { const f = 480 * Math.pow(1.06, i); blip(f, .1); blip(f * 1.5, .12, 'triangle', .2, .06); };
+export const ascend = () => [196, 294, 392, 587, 784, 1175, 1568].forEach((f, k) => blip(f, .7, 'sine', .28, k * .11));
 export const nope = () => blip(140, .14, 'sawtooth', .12);
 export const ach = () => [660, 830, 990, 1320].forEach((f, i) => blip(f, .2, 'triangle', .22, i * .08));
 export const golden = () => [523, 659, 784, 1046, 1318].forEach((f, i) => blip(f, .3, 'sine', .25, i * .06));
@@ -49,6 +50,8 @@ function startMusic() {
       if (i === 0) { for (const k of ch) { const p = ctx.createOscillator(), pg = ctx.createGain(); p.type = 'sine'; p.frequency.value = mf(k - 12);
         pg.gain.setValueAtTime(0.0001, next); pg.gain.linearRampToValueAtTime(0.07, next + 0.6); pg.gain.linearRampToValueAtTime(0.0001, next + sp * 8);
         p.connect(pg); pg.connect(musicGain); p.start(next); p.stop(next + sp * 8 + 0.1); } }
+      if (i % 4 === 0) { const b = ctx.createOscillator(), bg = ctx.createGain(); b.type = 'sine'; b.frequency.value = mf(ch[0] - 24); env(bg, next, 0.01, 0.35, 0.16); b.connect(bg); bg.connect(musicGain); b.start(next); b.stop(next + 0.45); }
+      if (i % 2 === 1) { const len = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len); const n = ctx.createBufferSource(), hg = ctx.createGain(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6000; n.buffer = buf; hg.gain.value = 0.05; n.connect(hp); hp.connect(hg); hg.connect(musicGain); n.start(next); }
       next += sp; step++;
     }
   }, 120);
