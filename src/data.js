@@ -42,10 +42,11 @@ export function buildingUpgrades() {
 }
 export const ACHIEVEMENTS = (() => {
   const a = [];
+  const pl = n => n.endsWith('ry') ? n.slice(0, -1) + 'ies' : n + 's';
   [1, 100, 1000, 10000, 100000].forEach(n => a.push({ id: `clk${n}`, name: n === 1 ? 'First Honk' : `${n.toLocaleString()} Honks Clicked`, desc: `Click the goose ${n.toLocaleString()} time${n > 1 ? 's' : ''}.`, test: s => s.clicks >= n, icon: '👆' }));
   [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e21].forEach((n, i) => a.push({ id: `tot${i}`, name: ['Honk Rookie', 'Honkionaire', 'Honkillionaire', 'Trillion-Honk Club', 'Quadrillion Quacker', 'Honk Singularity', 'Honk Infinity-ish'][i], desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '💰' }));
   BUILDINGS.forEach((b, i) => {
-    [1, 25, 50].forEach(n => a.push({ id: `own${i}_${n}`, name: n === 1 ? `Hello, ${b.name}` : `${n} ${b.name}s`, desc: `Own ${n} ${b.name}${n > 1 ? 's' : ''}.`, test: s => s.b[i] >= n, icon: b.icon }));
+    [1, 25, 50].forEach(n => a.push({ id: `own${i}_${n}`, name: n === 1 ? `Hello, ${b.name}` : `${n} ${pl(b.name)}`, desc: `Own ${n} ${n > 1 ? pl(b.name) : b.name}.`, test: s => s.b[i] >= n, icon: b.icon }));
   });
   a.push({ id: 'gold1', name: 'Shiny!', desc: 'Catch a Golden Goose.', test: s => s.golds >= 1, icon: '✨' });
   a.push({ id: 'gold10', name: 'Goose Whisperer', desc: 'Catch 10 Golden Geese.', test: s => s.golds >= 10, icon: '🌟' });

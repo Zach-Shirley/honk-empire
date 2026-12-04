@@ -53,7 +53,7 @@ background:radial-gradient(ellipse at 50% 62%,#4a1236 0,#240c2e 38%,#0b0710 75%)
 .row2{display:flex;gap:8px;margin:12px 0}.row2 button{flex:1;padding:10px;border-radius:12px;background:var(--panel2);font-weight:700}.danger{color:#ff7b9c}
 textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:.75rem;resize:none}
 .fine{color:var(--mut);font-size:.78rem;line-height:1.5;text-align:center}.empty{color:var(--mut);text-align:center;padding:20px}
-#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,380px);pointer-events:none}
+#toasts{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,380px);pointer-events:none}
 .toast{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:#1e1530f2;box-shadow:0 8px 30px #000a,inset 0 0 0 1.5px #ffc93399;animation:tin .3s}.toast.out{opacity:0;transition:opacity .4s}.toast>span{font-size:1.8rem}.toast small{display:block;color:var(--mut)}.toast.gold{box-shadow:0 8px 30px #000a,inset 0 0 0 2px var(--gold)}
 @keyframes tin{from{transform:translateY(-20px);opacity:0}}
 .pop{position:fixed;z-index:60;pointer-events:none;font-weight:900;font-size:1.3rem;color:#fff;text-shadow:0 2px 0 #c01b52,0 0 12px #ff3d71;transform:translate(-50%,-50%);animation:pop 1s ease-out forwards;white-space:nowrap}
@@ -74,3 +74,6 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 @media (prefers-reduced-motion:reduce){#stage::before{animation:none}}
 
 @media (max-width:760px){#toasts{top:auto;bottom:10px;width:92vw}.toast{padding:7px 10px}.toast>span{font-size:1.4rem}}
+
+#tabs button[data-t=set]{flex:0 0 44px}
+@media (max-width:760px){#toasts{top:auto;bottom:10px}}
