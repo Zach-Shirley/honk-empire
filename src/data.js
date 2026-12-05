@@ -96,3 +96,14 @@ export const ACHIEVEMENTS = (() => {
   a.push({ id: 'upg20', name: 'Upgrade Addict', desc: 'Buy 20 upgrades.', test: s => s.upg.size >= 20, icon: '🛒' });
   return a;
 })();
+
+export const SKINS = [
+  { id: 'classic', name: 'Classic', c: ['#ffffff', '#e9e4f2', '#b7a9d2'], need: 'Always available', test: () => true },
+  { id: 'honey', name: 'Honey', c: ['#fff6c9', '#ffd966', '#d99a1c'], need: 'Honk 1,000 times', test: s => s.clicks >= 1000 },
+  { id: 'mint', name: 'Mint', c: ['#f0fff6', '#a6ecc4', '#4fb98a'], need: 'Earn 1 Golden Egg', test: s => s.eggs + s.rebirths > 0 },
+  { id: 'midnight', name: 'Midnight', c: ['#8c7fc0', '#3b2f6b', '#1a1238'], need: 'Own 50 buildings', test: s => s.b.reduce((a, b) => a + b, 0) >= 50 },
+  { id: 'rose', name: 'Rose', c: ['#fff0f4', '#ffb3c8', '#e0567f'], need: 'Click a Golden Goose 10 times', test: s => s.golds >= 10 },
+  { id: 'ocean', name: 'Ocean', c: ['#e6faff', '#7fd4ee', '#2a86b8'], need: 'Rebirth 3 times', test: s => s.rebirths >= 3 },
+  { id: 'ember', name: 'Ember', c: ['#fff1d6', '#ff8a4c', '#b3260f'], need: 'Reach 1M honks per second', test: s => s.peakCps >= 1e6 },
+  { id: 'crown', name: 'Celestial', c: ['#ffffff', '#ffe58a', '#c78bff'], need: 'Ascend once', test: s => s.crowns > 0 || s.ascensions > 0 },
+];

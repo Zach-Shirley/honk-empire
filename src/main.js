@@ -1,6 +1,6 @@
 import './style.css';
 import { fmt, fmtTime } from './format.js';
-import { PERKS, BUILDINGS, GROWTH, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS } from './data.js';
+import { PERKS, BUILDINGS, GROWTH, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS } from './data.js';
 import * as A from './audio.js';
 
 const KEY = 'honk-empire-v1';
@@ -9,7 +9,7 @@ const ALL_UPG = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...build
 const UPG = Object.fromEntries(ALL_UPG.map(u => [u.id, u]));
 const lvl = id => S.perks[id] || 0;
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, skin: 'classic', last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -258,7 +258,7 @@ const sfx = $('#sfx'), mus = $('#mus'), vol = $('#vol');
 function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vol: +vol.value }; A.config(S.settings); }
 [sfx, mus, vol].forEach(el => el.oninput = applySettings);
 $('#exp').onclick = () => { save(); $('#savebox').value = btoa(localStorage.getItem(KEY)); $('#savebox').select(); };
-$('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
+$('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; applySkin(); skinKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
 $('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); perkKey = ''; buffs = []; saleUntil = 0; upgKey = achKey = ''; refresh(true); } };
 $('#mok').onclick = () => { $('#modal').hidden = true; };
 
@@ -291,3 +291,15 @@ window.__honk = { get S() { return S; }, forceEvent() { nextEvent = 0; }, forceG
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.0\.0\.1)$/) || location.search.includes('sw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+function applySkin() {
+  const k = SKINS.find(x => x.id === S.skin) || SKINS[0], svg = $('#gsvg');
+  k.c.forEach((c, i) => svg.style.setProperty('--sk' + i, c));
+}
+let skinKey = '';
+function refreshSkins() {
+  const key = S.skin + SKINS.map(k => k.test(S) ? 1 : 0).join(''); if (key === skinKey) return; skinKey = key;
+  $('#skins').innerHTML = SKINS.map(k => { const ok = k.test(S); return `<button class="skin ${S.skin === k.id ? 'on' : ''}" data-s="${k.id}" ${ok ? '' : 'disabled'} title="${k.need}"><i style="background:radial-gradient(circle at 35% 30%,${k.c[0]},${k.c[1]} 60%,${k.c[2]})"></i><span>${ok ? k.name : '🔒'}</span><small>${ok ? '' : k.need}</small></button>`; }).join('');
+}
+$('#skins').onclick = e => { const b = e.target.closest('.skin'); if (!b || b.disabled) return; S.skin = b.dataset.s; applySkin(); skinKey = ''; refreshSkins(); save(); };
+applySkin(); setInterval(refreshSkins, 1000); refreshSkins();

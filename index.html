@@ -21,14 +21,14 @@
     <button id="goose" aria-label="Honk the goose">
       <svg viewBox="0 0 240 260" id="gsvg">
         <defs>
-          <radialGradient id="body" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e9e4f2"/><stop offset="1" stop-color="#b7a9d2"/></radialGradient>
+          <radialGradient id="body" cx="40%" cy="30%" r="80%"><stop offset="0" style="stop-color:var(--sk0,#fff)"/><stop offset=".6" style="stop-color:var(--sk1,#e9e4f2)"/><stop offset="1" style="stop-color:var(--sk2,#b7a9d2)"/></radialGradient>
           <linearGradient id="beak" x1="0" x2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
         </defs>
         <ellipse cx="120" cy="248" rx="80" ry="9" fill="#000" opacity=".35"/>
-        <path d="M40 170c-20-28-8-52 14-44 10 4 14 18 12 30z" fill="#d9d0ea"/>
+        <path d="M40 170c-20-28-8-52 14-44 10 4 14 18 12 30z" style="fill:var(--sk1,#d9d0ea)"/>
         <ellipse cx="116" cy="178" rx="78" ry="62" fill="url(#body)"/>
         <path d="M64 180c20 30 70 36 100 4-26 14-74 12-100-4z" fill="#b7a9d2" opacity=".55"/>
-        <path d="M150 140c0-50 4-70 8-86" stroke="#ece7f6" stroke-width="40" stroke-linecap="round" fill="none"/>
+        <path d="M150 140c0-50 4-70 8-86" style="stroke:var(--sk1,#ece7f6)" stroke-width="40" stroke-linecap="round" fill="none"/>
         <circle cx="160" cy="62" r="34" fill="url(#body)"/>
         <g id="beakg"><path d="M184 54c30-4 46 6 48 14-2 8-20 16-48 8z" fill="url(#beak)"/><path d="M186 70c20 4 36 0 44-2" stroke="#b34a00" stroke-width="2" fill="none" opacity=".6"/></g>
         <g id="eye"><circle cx="168" cy="52" r="7.5" fill="#150b24"/><circle cx="170.5" cy="49.5" r="2.5" fill="#fff"/></g>
@@ -73,13 +73,14 @@
       </div>
       <div class="pane" id="p-stat"><div class="card" id="statbox"></div></div>
       <div class="pane" id="p-set">
+        <div class="card"><h3 style="margin:0 0 6px">Wardrobe</h3><div id="skins"></div></div>
         <div class="card">
           <label class="row"><span>Sound effects</span><input type="checkbox" id="sfx" checked></label>
           <label class="row"><span>Music</span><input type="checkbox" id="mus" checked></label>
           <label class="row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step=".05" value=".6"></label>
           <div class="row2"><button id="exp">Export save</button><button id="imp">Import save</button><button id="wipe" class="danger">Wipe</button></div>
           <textarea id="savebox" placeholder="Save code appears here. Paste one and press Import." rows="3"></textarea>
-          <p class="fine"><b>Keys:</b> Space/Enter = honk · 1–9, 0 = buy building · M = mute · Shift+1–4 = quantity.<br>Goose Clicker v1.0 · Saves on this device · Works offline.<br>All rights reserved; source is public to read.</p>
+          <p class="fine"><b>Keys:</b> Space/Enter = honk · 1–9, 0 = buy building · M = mute · Shift+1–4 = quantity.<br>Goose Clicker v1.3 · Saves on this device · Works offline.<br>All rights reserved; source is public to read.</p>
         </div>
       </div>
     </div>
