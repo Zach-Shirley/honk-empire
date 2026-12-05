@@ -250,7 +250,7 @@ $('#rebirth').onclick = () => {
 };
 
 // ---------- ui wiring ----------
-function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
+function setTab(t) { tab = t; if (document.activeElement && document.activeElement.closest?.('#tabs')) document.activeElement.blur(); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
 function setQty(q) { qty = q; document.querySelectorAll('#qty button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); refreshShop(); }
 document.querySelectorAll('#qty button').forEach(b => b.onclick = () => setQty(b.dataset.q));
@@ -296,8 +296,9 @@ function applySkin() {
   const k = SKINS.find(x => x.id === S.skin) || SKINS[0], svg = $('#gsvg');
   k.c.forEach((c, i) => svg.style.setProperty('--sk' + i, c));
 }
-let skinKey = '';
+let skinKey = '', knownSkins = new Set(SKINS.filter(k => k.test(S)).map(k => k.id));
 function refreshSkins() {
+  SKINS.forEach(k => { if (!knownSkins.has(k.id) && k.test(S)) { knownSkins.add(k.id); toast(`<span>🎨</span><div><b>New goose skin: ${k.name}</b><small>Open Settings to wear it</small></div>`); } });
   const key = S.skin + SKINS.map(k => k.test(S) ? 1 : 0).join(''); if (key === skinKey) return; skinKey = key;
   $('#skins').innerHTML = SKINS.map(k => { const ok = k.test(S); return `<button class="skin ${S.skin === k.id ? 'on' : ''}" data-s="${k.id}" ${ok ? '' : 'disabled'} title="${k.need}"><i style="background:radial-gradient(circle at 35% 30%,${k.c[0]},${k.c[1]} 60%,${k.c[2]})"></i><span>${ok ? k.name : '🔒'}</span><small>${ok ? '' : k.need}</small></button>`; }).join('');
 }
