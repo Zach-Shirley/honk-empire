@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 5371 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5372 --strictPort",
-    "test": "node --test tests/format.test.js"
+    "test": "node --test tests/format.test.js tests/balance.test.js"
   },
   "devDependencies": { "vite": "^8.3.8" }
 }

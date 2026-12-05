@@ -19,26 +19,65 @@
       <div class="rate"><span id="cps">0</span>/sec <span id="mult" class="chip"></span></div>
     </div>
     <button id="goose" aria-label="Honk the goose">
+      <div id="orbit" aria-hidden="true"></div>
       <svg viewBox="0 0 240 260" id="gsvg">
-        <defs>
-          <radialGradient id="body" cx="40%" cy="30%" r="80%"><stop offset="0" style="stop-color:var(--sk0,#fff)"/><stop offset=".6" style="stop-color:var(--sk1,#e9e4f2)"/><stop offset="1" style="stop-color:var(--sk2,#b7a9d2)"/></radialGradient>
-          <linearGradient id="beak" x1="0" x2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
-        </defs>
-        <ellipse cx="120" cy="248" rx="80" ry="9" fill="#000" opacity=".35"/>
-        <path d="M40 170c-20-28-8-52 14-44 10 4 14 18 12 30z" style="fill:var(--sk1,#d9d0ea)"/>
-        <ellipse cx="116" cy="178" rx="78" ry="62" fill="url(#body)"/>
-        <path d="M64 180c20 30 70 36 100 4-26 14-74 12-100-4z" fill="#b7a9d2" opacity=".55"/>
-        <path d="M150 140c0-50 4-70 8-86" style="stroke:var(--sk1,#ece7f6)" stroke-width="40" stroke-linecap="round" fill="none"/>
-        <circle cx="160" cy="62" r="34" fill="url(#body)"/>
-        <g id="beakg"><path d="M184 54c30-4 46 6 48 14-2 8-20 16-48 8z" fill="url(#beak)"/><path d="M186 70c20 4 36 0 44-2" stroke="#b34a00" stroke-width="2" fill="none" opacity=".6"/></g>
-        <g id="eye"><circle cx="168" cy="52" r="7.5" fill="#150b24"/><circle cx="170.5" cy="49.5" r="2.5" fill="#fff"/></g>
-        <path d="M156 38c6-6 16-6 22-2" stroke="#150b24" stroke-width="4" stroke-linecap="round" fill="none" id="brow"/>
-        <path d="M134 96q16 14 34 0" stroke="#e03a6a" stroke-width="12" stroke-linecap="round" fill="none" opacity=".9"/>
-        <ellipse cx="86" cy="170" rx="30" ry="22" fill="#fff" opacity=".25" transform="rotate(-20 86 170)"/>
-        <g id="hat"></g>
-      </svg>
+  <defs>
+    <radialGradient id="g-body" cx="58%" cy="24%" r="85%"><stop offset="0" style="stop-color:var(--sk0,#fff)"/><stop offset=".55" style="stop-color:var(--sk1,#e9e4f2)"/><stop offset="1" style="stop-color:var(--sk2,#b7a9d2)"/></radialGradient>
+    <radialGradient id="g-head" cx="62%" cy="28%" r="80%"><stop offset="0" style="stop-color:var(--sk0,#fff)"/><stop offset=".6" style="stop-color:var(--sk1,#e9e4f2)"/><stop offset="1" style="stop-color:var(--sk2,#b7a9d2)"/></radialGradient>
+    <linearGradient id="g-neck" x1="0" x2="1"><stop offset="0" style="stop-color:var(--sk2,#b7a9d2)"/><stop offset=".45" style="stop-color:var(--sk1,#e9e4f2)"/><stop offset="1" style="stop-color:var(--sk0,#fff)"/></linearGradient>
+    <linearGradient id="g-wing" x1=".8" y1="0" x2=".2" y2="1"><stop offset="0" style="stop-color:var(--sk0,#fff)"/><stop offset=".5" style="stop-color:var(--sk1,#e9e4f2)"/><stop offset="1" style="stop-color:var(--sk2,#b7a9d2)"/></linearGradient>
+    <linearGradient id="g-beak" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc061"/><stop offset=".55" stop-color="#ff9a2e"/><stop offset="1" stop-color="#f26a0f"/></linearGradient>
+    <linearGradient id="g-foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa53a"/><stop offset="1" stop-color="#e8620c"/></linearGradient>
+    <radialGradient id="g-eye" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4a2f7a"/><stop offset=".7" stop-color="#150b24"/></radialGradient>
+    <filter id="g-blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+    <g id="g-ft"><path d="M97 226h7v11l20 7q-5 4-9 1q-3 4-8 2q-4 3-9 0q-4-4-1-10z" fill="url(#g-foot)"/><path d="M104 238l11 7M102 239l5 8" stroke="#b34a00" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".6"/></g>
+  </defs>
+  <ellipse cx="120" cy="248" rx="80" ry="9" fill="#000" opacity=".4" filter="url(#g-blur)"/>
+  <use href="#g-ft"/><use href="#g-ft" x="36"/>
+  <!-- tail feathers -->
+  <path d="M52 174C28 162 18 140 28 124c13 7 25 22 31 40z" style="fill:var(--sk2,#b7a9d2)"/>
+  <path d="M56 168C37 150 36 127 48 115c11 11 17 29 15 47z" style="fill:var(--sk1,#e9e4f2)"/>
+  <path d="M62 164C52 147 55 128 66 120c6 11 8 25 4 40z" style="fill:var(--sk0,#fff)"/>
+  <path d="M33 131c7 9 14 20 20 32M49 122c4 12 7 24 9 38" style="stroke:var(--sk2,#b7a9d2)" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".7"/>
+  <!-- body -->
+  <ellipse cx="116" cy="178" rx="78" ry="60" fill="url(#g-body)"/>
+  <path d="M46 196c18 34 96 44 136 6-30 20-98 20-136-6z" style="fill:var(--sk2,#b7a9d2)" opacity=".55"/>
+  <path d="M186 152A78 60 0 0 1 190 198" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".65"/>
+  <!-- chest feathers -->
+  <path d="M158 170q6 7 13 0q6 7 13 0M152 186q6 7 13 0q6 7 13 0q6 6 12 0M156 202q6 7 13 0q6 7 13 0M150 217q6 6 12 0q6 6 12 0" style="stroke:var(--sk2,#b7a9d2)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".7"/>
+  <!-- neck -->
+  <path d="M126 158C124 122 131 96 138 70L181 74C176 100 174 126 180 158Z" fill="url(#g-neck)"/>
+  <path d="M142 112q5 5 10 0M157 119q5 5 10 0M139 129q5 5 10 0M154 136q5 5 10 0M140 146q5 5 10 0M158 151q5 5 10 0" style="stroke:var(--sk2,#b7a9d2)" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".6"/>
+  <path d="M179 84C175 106 174 128 178 150" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".6"/>
+  <!-- wing -->
+  <path d="M150 158c5 28-22 54-62 54-18 0-33-6-42-15 15 0 23-6 29-18 11-22 45-37 75-21z" style="fill:var(--sk2,#b7a9d2)" opacity=".5" transform="translate(2 4)"/>
+  <path d="M150 158c5 28-22 54-62 54-18 0-33-6-42-15 15 0 23-6 29-18 11-22 45-37 75-21z" fill="url(#g-wing)" style="stroke:var(--sk2,#b7a9d2)" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M92 166q8 10 18 2q8 10 18 2q7 8 16 1M80 181q9 10 19 2q9 10 19 2q8 8 17 1M68 195q9 9 19 2q9 9 19 2q8 7 16 0" style="stroke:var(--sk2,#b7a9d2)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".85"/>
+  <path d="M50 198c10 3 20 2 28-2M62 205c12 3 26 2 38-3" style="stroke:var(--sk2,#b7a9d2)" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".7"/>
+  <path d="M92 156c16-9 38-10 54-2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".7"/>
+  <!-- head -->
+  <path d="M135 42c-9-5-12-14-8-21 7 4 12 10 14 17z" style="fill:var(--sk1,#e9e4f2)"/>
+  <circle cx="160" cy="62" r="34" fill="url(#g-head)"/>
+  <path d="M148 30a34 34 0 0 1 45 24" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".75"/>
+  <ellipse cx="174" cy="73" rx="8" ry="5" fill="#ff6f9c" opacity=".45"/>
+  <g id="beakg">
+    <path d="M186 66c16 4 32 3 45 0-6 9-27 13-45 7z" fill="#e8620c"/>
+    <path d="M186 52c26-7 46 3 48 14-13 4-30 5-48 2z" fill="url(#g-beak)"/>
+    <path d="M187 68c17 3 33 2 46-2" stroke="#9c3f00" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".65"/>
+    <path d="M194 55c11-3 22-2 30 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".6"/>
+    <ellipse cx="203" cy="61" rx="3" ry="1.5" fill="#8a3a00" opacity=".7" transform="rotate(-8 203 61)"/>
+  </g>
+  <g id="eye"><circle cx="168" cy="52" r="8.5" fill="url(#g-eye)"/><path d="M162 55a7 7 0 0 0 11 2" stroke="#8f7bd0" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".7"/><circle cx="171" cy="48.5" r="2.8" fill="#fff"/><circle cx="164.500" cy="54" r="1.2" fill="#fff" opacity=".8"/></g>
+  <path d="M156 38c6-6 16-6 22-2" stroke="#150b24" stroke-width="4" stroke-linecap="round" fill="none" id="brow"/>
+  <!-- scarf -->
+  <path d="M141 100c-5 10-5 19-1 28l11-4c-4-8-3-15 0-21z" fill="#c42a58"/>
+  <path d="M132 94q22 15 46 2" stroke="#e03a6a" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <path d="M136 92q20 11 38 2" stroke="#ff8fb0" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".6"/>
+  <g id="hat"></g>
+</svg>
     </button>
     <div class="hint" id="hint">Tap the goose · Space / Enter</div>
+    <div id="yard" aria-label="Everything you own"><div id="yardin"></div></div>
     <button id="golden" hidden aria-label="Golden Goose">🪿</button>
     <div id="combo" class="chip" hidden></div>
     <div id="buff" class="chip" hidden></div>
@@ -63,7 +102,7 @@
         <div class="card reb">
           <div class="egg">🥚</div>
           <h2>Golden Eggs</h2>
-          <p>Rebirth to reset your honks, buildings and upgrades for <b>Golden Eggs</b>. Every egg you own makes <b>all honks +10%</b>, forever.</p>
+          <p>Rebirth to reset your honks, buildings and upgrades for <b>Golden Eggs</b>. Your eggs boost <b>all honks</b> forever, with smaller returns the more you hoard. A rebirth needs a run of about 10 minutes to pay out in full, and gives at most +15% more eggs than you already have, so pace yourself.</p>
           <div class="stats"><div><small>Total eggs</small><b id="eggs">0</b></div><div><small>Bonus</small><b id="eggbonus">+0%</b></div><div><small>Gain on rebirth</small><b id="eggnext">0</b></div></div>
           <button id="rebirth" class="big">Rebirth</button>
           <small id="rebnote">Earn honks this run to unlock your first egg.</small>
@@ -80,7 +119,7 @@
           <label class="row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step=".05" value=".6"></label>
           <div class="row2"><button id="exp">Export save</button><button id="imp">Import save</button><button id="wipe" class="danger">Wipe</button></div>
           <textarea id="savebox" placeholder="Save code appears here. Paste one and press Import." rows="3"></textarea>
-          <p class="fine"><b>Keys:</b> Space/Enter = honk · 1–9, 0 = buy building · M = mute · Shift+1–4 = quantity.<br>Goose Clicker v1.3 · Saves on this device · Works offline.<br>All rights reserved; source is public to read.</p>
+          <p class="fine"><b>Keys:</b> Space/Enter = honk · 1–9, 0 = buy building · M = mute · Shift+1–4 = quantity.<br>Goose Clicker v1.4 · Saves on this device · Works offline.<br>All rights reserved; source is public to read.</p>
         </div>
       </div>
     </div>

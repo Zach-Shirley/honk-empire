@@ -17,15 +17,22 @@ export const BUILDINGS = [
   { id: 'great', name: 'The Great Goose', icon: '🦢', base: 3.3e15, cps: 6e12, desc: 'The first goose. The last honk.' },
 ];
 export const GROWTH = 1.13;
+export const growthOf = l => GROWTH - 0.003 * l;
 // Golden Egg shop: permanent perks bought with unspent eggs.
+const omenCosts = Array.from({ length: 60 }, (_, l) => Math.round(250 * Math.pow(1.28, l)));
 export const PERKS = [
-  { id: 'head', name: 'Head Start', icon: '🏁', costs: [1, 3, 9], desc: l => `Start each run with ${10 * l} Crumb Buckets and ${3 * l} Pond Interns.` },
-  { id: 'beak', name: 'Mighty Beak', icon: '💪', costs: [2, 8], desc: l => `Clicks are x${[1, 2, 4][l]}.` },
-  { id: 'disc', name: 'Bulk Bread Deal', icon: '🏷️', costs: [2, 6, 18], desc: l => `Buildings cost ${l * 5}% less.` },
+  { id: 'head', name: 'Head Start', icon: '🏁', costs: [1, 3, 9, 27, 81], desc: l => `Start each run with ${10 * l} Crumb Buckets and ${3 * l} Pond Interns.` },
+  { id: 'beak', name: 'Mighty Beak', icon: '💪', costs: [2, 8, 30, 120], desc: l => `Clicks are x${[1, 2, 4, 8, 16][l]}.` },
+  { id: 'disc', name: 'Bulk Bread Deal', icon: '🏷️', costs: [2, 6, 18, 60, 200], desc: l => `Buildings cost ${l * 5}% less.` },
   { id: 'gold', name: 'Goose Magnet', icon: '🧲', costs: [3, 10], desc: l => `Golden Geese come ${l * 30}% sooner and Frenzy lasts ${l * 10}s longer.` },
-  { id: 'off', name: 'Night Shift', icon: '🌙', costs: [2, 8], desc: l => `Offline earnings at ${50 + 25 * l}% speed, up to ${8 + 4 * l}h.` },
-  { id: 'auto', name: 'Auto-Honker', icon: '🤖', costs: [4, 12, 36], desc: l => `A robot honks for you ${[0, 2, 4, 8][l]} times a second.` },
-  { id: 'lucky', name: 'Lucky Eggs', icon: '🍀', costs: [5, 15, 45], desc: l => `Rebirths give +${l * 10}% more eggs.` },
+  { id: 'off', name: 'Night Shift', icon: '🌙', costs: [2, 8, 30, 100], desc: l => `Offline earnings at ${50 + 25 * l}% speed, up to ${8 + 4 * l}h.` },
+  { id: 'auto', name: 'Auto-Honker', icon: '🤖', costs: [4, 12, 36, 110], desc: l => `A robot honks for you ${[0, 2, 4, 8, 16][l]} times a second.` },
+  { id: 'lucky', name: 'Lucky Eggs', icon: '🍀', costs: [5, 15, 45, 150, 500], desc: l => `Rebirths give +${l * 10}% more eggs.` },
+  { id: 'combo', name: 'Combo Mastery', icon: '🔥', costs: [60, 600, 6000], desc: l => `Click combos can reach x${2 + l} instead of x2.` },
+  { id: 'cheap', name: 'Landlord Goose', icon: '🏠', costs: [150, 800, 4000, 20000, 100000], desc: l => `Buildings get pricier ${(l * 0.3).toFixed(1)}% slower with each one you own.` },
+  { id: 'trophy', name: 'Trophy Polish', icon: '🏆', costs: [120, 700, 4000, 20000], desc: l => `Each trophy is worth +${(1 + 0.5 * l).toFixed(1)}% honks instead of +1%.` },
+  { id: 'bless', name: 'Golden Blessing', icon: '✨', costs: [40, 100, 250, 600, 1500, 3500, 8000, 18000, 40000, 90000], desc: l => `All honks x${(1 + 0.1 * l).toFixed(1)}.` },
+  { id: 'omen', name: 'Golden Omen', icon: '🔮', costs: omenCosts, desc: l => `All honks x${(1 + 0.03 * l).toFixed(2)}. Keeps getting pricier.` },
 ];
 export const CLICK_UPGRADES = [
   { id: 'c1', name: 'Louder Honk', cost: 100, mult: 2, desc: 'Clicks are x2.', icon: '🔊' },
