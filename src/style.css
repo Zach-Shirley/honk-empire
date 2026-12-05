@@ -119,3 +119,5 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 .ye{color:var(--mut);font-size:.8rem;text-align:center;padding:10px 4px}
 @media (max-width:760px){#yard{max-height:84px;margin:0 8px 30px}.yp{max-height:1.2em;font-size:.76rem}.yi{font-size:1.05rem}}
 @media (prefers-reduced-motion:reduce){#orbit .ring,#orbit .ring i b{animation:none}}
+#orbit{transform:scale(.9);transform-origin:50% 48%}
+@media (max-width:760px){#orbit{transform:scale(.74)}}
