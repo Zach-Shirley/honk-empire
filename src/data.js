@@ -62,7 +62,7 @@ export function buildingUpgrades() {
 }
 export const ACHIEVEMENTS = (() => {
   const a = [];
-  const pl = n => /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
+  const pl = n => n === 'The Great Goose' ? 'Great Geese' : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
   [1, 100, 1000, 10000, 100000, 1e6].forEach(n => a.push({ id: `clk${n}`, name: n === 1 ? 'First Honk' : `${n.toLocaleString()} Honks Clicked`, desc: `Click the goose ${n.toLocaleString()} time${n > 1 ? 's' : ''}.`, test: s => s.clicks >= n, icon: '👆' }));
   [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e21].forEach((n, i) => a.push({ id: `tot${i}`, name: ['Honk Rookie', 'Honkionaire', 'Honkillionaire', 'Trillion-Honk Club', 'Quadrillion Quacker', 'Honk Overload', 'Honk Infinity-ish'][i], desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '💰' }));
   BUILDINGS.forEach((b, i) => {

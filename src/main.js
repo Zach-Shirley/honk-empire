@@ -107,7 +107,7 @@ function refreshAch() {
 function refreshReb() {
   const g = eggGain();
   $('#eggs').textContent = S.eggs; $('#eggbonus').textContent = '+' + S.eggs * 10 + '%'; $('#eggnext').textContent = '+' + g;
-  const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth for ${g} egg${g > 1 ? 's' : ''}`;
+  const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth to gain ${g} egg${g > 1 ? 's' : ''}`;
   $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e6)} honks in one run to ${S.eggs || S.rebirths ? 'earn more eggs' : 'unlock your first egg'} (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
 }
 function refreshAsc() {
@@ -244,7 +244,7 @@ gold.addEventListener('pointerdown', e => {
 // ---------- rebirth ----------
 $('#rebirth').onclick = () => {
   const g = eggGain(); if (g < 1) return;
-  if (!confirm(`Rebirth for ${g} Golden Egg${g > 1 ? 's' : ''}? Your honks, buildings and upgrades reset. Eggs and trophies stay.`)) return;
+  if (!confirm(`Rebirth and gain ${g} Golden Egg${g > 1 ? 's' : ''}? Your honks, buildings and upgrades reset. Eggs and trophies stay.`)) return;
   S.eggs += g; S.rebirths++; S.honks = 0; S.run = 0; S.b = BUILDINGS.map(() => 0); S.b[0] = 10 * lvl('head'); S.b[1] = 3 * lvl('head'); S.upg = new Set(); buffs = []; saleUntil = 0; upgKey = ''; A.rebirth();
   burst(innerWidth / 2, innerHeight / 2, 120, 2); checkAch(); save(); refresh(true); toast(`<span>🥚</span><div><b>Reborn!</b><small>+${g} Golden Egg${g > 1 ? 's' : ''}. All honks now +${S.eggs * 10}%.</small></div>`, 'gold');
 };
