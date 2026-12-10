@@ -40,7 +40,11 @@ function sanitize() {
   }
   S.runT = S.runT || 0;
 }
-function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, upg: [...S.upg], ach: [...S.ach] })); } catch {} }
+// If the game is also open in another tab, the one you are not using stops saving and reloads when you return.
+let stale = false;
+addEventListener('storage', e => { if (e.key === KEY && !document.hasFocus()) stale = true; });
+addEventListener('focus', () => { if (stale) location.reload(); });
+function save() { if (stale) return; S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, upg: [...S.upg], ach: [...S.ach] })); } catch {} }
 
 // ---------- math ----------
 const bmult = i => Math.pow(2, [...S.upg].filter(id => UPG[id].kind === 'b' && UPG[id].bi === i).length);
@@ -122,11 +126,24 @@ function refreshAch() {
   $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +1% honks (now +${S.ach.size}%)</p>` +
     ACHIEVEMENTS.map(a => `<div class="arow ${S.ach.has(a.id) ? 'got' : ''}"><span class="bi">${S.ach.has(a.id) ? a.icon : '🔒'}</span><span class="bt"><b>${a.name}</b><small>${a.desc}</small></span></div>`).join('');
 }
+// Plain-words status under the Rebirth button: how far the next egg is, or why the payout is what it is.
+function rebirthNote(g) {
+  const left = Math.ceil(BAL.EGG_RUN_SEC - S.runT), mins = left > 60 ? `${Math.ceil(left / 60)} min` : `${Math.max(1, left)}s`;
+  const lucky = 1 + 0.1 * lvl('lucky'), cap = Math.floor((BAL.EGG_CAP0 + BAL.EGG_CAPPCT * S.eggs) * lucky);
+  if (g < 1) {
+    const need = BAL.EGG_RUN0 / (lucky * lucky);
+    if (S.run < need) return `${S.eggs || S.rebirths ? 'Next' : 'First'} egg at ${fmt(need)} honks in one run. You have ${fmt(S.run)} (${Math.floor(100 * S.run / need)}%).`;
+    return `This run is still young. Eggs pay out in full after 10 minutes (${mins} to go).`;
+  }
+  if (g >= cap) return `This is the most one rebirth can give right now. The limit grows as you own more eggs.`;
+  if (left > 0) return `The payout is still growing: full value in ${mins}.`;
+  return `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. Play longer for more eggs.`;
+}
 function refreshReb() {
   const g = eggGain();
   $('#eggs').textContent = S.eggs; $('#eggbonus').textContent = 'x' + eggMult().toFixed(2); $('#eggnext').textContent = '+' + g;
   const btn = $('#rebirth'); btn.disabled = g < 1; btn.textContent = g < 1 ? 'Not yet' : `Rebirth to gain ${g} egg${g > 1 ? 's' : ''}`;
-  $('#rebnote').textContent = g < 1 ? `Earn ${fmt(1e6)} honks in one run to ${S.eggs || S.rebirths ? 'earn more eggs' : 'unlock your first egg'} (this run: ${fmt(S.run)}).` : `Resets honks, buildings and upgrades. Keeps eggs, trophies and settings. ${S.rebirths} rebirth${S.rebirths === 1 ? '' : 's'} so far.`;
+  $('#rebnote').textContent = rebirthNote(g);
 }
 function refreshAsc() {
   const g = crownGain(), el = $('#asc');
@@ -343,7 +360,16 @@ function refreshYard() {
   }).join('');
   $('#yardin').innerHTML = rows || '<div class="ye">Buy something in the Shop and it shows up here.</div>';
 }
-let yardDir = 1, yardHold = 0;
+let yardDir = 1, yardHold = 0, yardRow = 0;
 const yard = $('#yard');
-['pointerenter', 'touchstart', 'wheel'].forEach(ev => yard.addEventListener(ev, () => { yardHold = performance.now() + 4000; }, { passive: true }));
-setInterval(() => { refreshYard(); const max = yard.scrollHeight - yard.clientHeight; if (max > 4 && performance.now() > yardHold) { yard.scrollTop += yardDir * 0.6; if (yard.scrollTop >= max - 1) yardDir = -1; else if (yard.scrollTop <= 0) yardDir = 1; } }, 60);
+['pointerenter', 'touchstart', 'wheel'].forEach(ev => yard.addEventListener(ev, () => { yardHold = performance.now() + 6000; }, { passive: true }));
+setInterval(refreshYard, 300);
+setInterval(() => {
+  const row = yard.querySelector('.yr'); if (!row || performance.now() < yardHold) return;
+  const h = row.offsetHeight, max = Math.round((yard.scrollHeight - yard.clientHeight) / h); if (max < 1) return;
+  yardRow = Math.round(yard.scrollTop / h) + yardDir;
+  if (yardRow >= max) { yardRow = max; yardDir = -1; } else if (yardRow <= 0) { yardRow = 0; yardDir = 1; }
+  yard.scrollTo({ top: yardRow * h, behavior: 'smooth' });
+}, 2600);
+
+if (S.clicks > 0) $('#hint').style.visibility = 'hidden';

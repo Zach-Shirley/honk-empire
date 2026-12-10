@@ -65,7 +65,7 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,43dvh) minmax(0,1fr)}
  #stage{gap:2px;justify-content:flex-start;padding-top:2px}
  .hud{padding-top:6px}.count{font-size:2.3rem}.count small{margin-top:0;font-size:.7rem}.rate{margin-top:2px;font-size:.9rem}
- #goose{width:min(40vw,23dvh)}.hint{display:none}
+ #goose{width:min(40vw,23dvh)}.hint{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:.8rem}
  #side{border-left:0;border-top:1px solid var(--line)}
  #tabs button{font-size:.78rem;padding:8px 2px}
  .bt small{font-size:.72rem}.bi{width:38px;height:38px;font-size:1.5rem}
@@ -121,3 +121,12 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 @media (prefers-reduced-motion:reduce){#orbit .ring,#orbit .ring i b{animation:none}}
 #orbit{transform:scale(.9);transform-origin:50% 48%}
 @media (max-width:760px){#orbit{transform:scale(.74)}}
+
+/* combo chip sits under the yard so it never covers the honk counter */
+#combo{top:auto;left:auto;right:8px;bottom:6px;transform:none;font-size:.72rem}
+.hint{font-weight:700;color:var(--gold)}
+#yard{max-height:162px;scroll-snap-type:y mandatory}
+#yardin{padding:0 8px}
+.yr{height:32px;box-sizing:border-box;padding:0;scroll-snap-align:start;overflow:hidden}
+@media (max-height:760px){#yard{max-height:98px}}
+@media (max-width:760px){#yard{max-height:80px}.yr{height:26px}#orbit{transform:scale(.64)}}
