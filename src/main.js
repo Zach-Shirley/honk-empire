@@ -1,7 +1,7 @@
 import './style.css';
 import { fmt, fmtTime } from './format.js';
 import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from './balance.js';
-import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS } from './data.js';
+import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS, BEAK_MULT, AUTO_RATE, plural } from './data.js';
 import * as A from './audio.js';
 
 const KEY = 'honk-empire-v1';
@@ -50,7 +50,8 @@ function save() { if (stale) return; S.last = Date.now(); try { localStorage.set
 const bmult = i => Math.pow(2, [...S.upg].filter(id => UPG[id].kind === 'b' && UPG[id].bi === i).length);
 const eggMult = () => eggMultOf(S.eggs);
 const eggsFree = () => S.eggs - S.spent;
-const trophyMult = () => 1 + (0.01 + 0.005 * lvl('trophy')) * S.ach.size;
+const trophyPct = () => 1 + 0.5 * lvl('trophy');
+const trophyMult = () => 1 + trophyPct() / 100 * S.ach.size;
 const liveBuffs = () => { const n = Date.now(); buffs = buffs.filter(b => b.until > n); return buffs; };
 const prodBuff = () => liveBuffs().reduce((m, b) => m * (b.prod || 1), 1);
 const clickBuff = () => liveBuffs().reduce((m, b) => m * (b.click || 1), 1);
@@ -66,7 +67,7 @@ const cps = () => baseCps() * prodBuff();
 function clickPower() {
   let cm = 1, pct = 0;
   for (const id of S.upg) { const u = UPG[id]; if (u.kind === 'click') { if (u.mult) cm *= u.mult; if (u.pct) pct += u.pct; } }
-  return cm * [1, 2, 4][lvl('beak')] * globalMult() * prodBuff() * clickBuff() + pct * cps();
+  return cm * BEAK_MULT[lvl('beak')] * globalMult() * prodBuff() * clickBuff() + pct * cps();
 }
 const gro = () => growthOf(lvl('cheap'));
 const costOf = (i, n, k) => { const G = gro(); return (Date.now() < saleUntil ? 0.8 : 1) * (1 - 0.05 * lvl('disc')) * BUILDINGS[i].base * Math.pow(G, n) * (Math.pow(G, k) - 1) / (G - 1); };
@@ -81,7 +82,7 @@ function earn(n) { if (!(n > 0)) return; S.honks = clampNum(S.honks + n); S.life
 const blist = $('#blist');
 const rows = BUILDINGS.map((b, i) => {
   const el = document.createElement('button'); el.className = 'brow'; el.dataset.i = i;
-  el.innerHTML = `<span class="bi">${b.icon}</span><span class="bt"><b>${b.name}</b><small>${b.desc}</small><em class="bp"></em></span><span class="bn"><i class="own">0</i><span class="cost"></span></span><kbd>${(i + 1) % 10}</kbd>`;
+  el.innerHTML = `<span class="bi">${b.icon}</span><span class="bt"><b>${b.name}</b><small>${b.desc}</small><em class="bp"></em></span><span class="bn"><i class="own">0</i><span class="cost"></span></span>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}`;
   el.onclick = () => buy(i); blist.append(el); return el;
 });
 function buy(i) {
@@ -90,6 +91,7 @@ function buy(i) {
   S.honks -= c; S.b[i] += k; A.buy(i); refresh(true);
 }
 function shake(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 200); }
+const share = p => (p < 1 ? '<1' : p.toFixed(0));
 function refreshShop() {
   const c = cps();
   rows.forEach((el, i) => {
@@ -101,7 +103,7 @@ function refreshShop() {
     el.querySelector('.own').textContent = S.b[i];
     el.querySelector('.cost').textContent = (k > 1 ? `${k}× ` : '') + fmt(cost);
     const each = b.cps * bmult(i) * globalMult();
-    el.querySelector('.bp').textContent = `${fmt(each)}/sec each` + (S.b[i] && c ? ` · ${(100 * S.b[i] * each / c).toFixed(0)}% of total` : '');
+    el.querySelector('.bp').textContent = `${fmt(each)}/sec each` + (S.b[i] && c ? ` · ${share(100 * S.b[i] * each / c)}% of total` : '');
     el.classList.toggle('can', S.honks >= cost);
   });
 }
@@ -122,8 +124,8 @@ function refreshUpgrades() {
 }
 function buyUpg(id) { const u = UPG[id]; if (S.honks < u.cost) { A.nope(); return; } S.honks -= u.cost; S.upg.add(id); A.buy(); upgKey = ''; refresh(true); }
 function refreshAch() {
-  const key = S.ach.size + ''; if (key === achKey) return; achKey = key;
-  $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +1% honks (now +${S.ach.size}%)</p>` +
+  const key = S.ach.size + '|' + lvl('trophy'); if (key === achKey) return; achKey = key;
+  $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +${trophyPct()}% honks (now +${+(S.ach.size * trophyPct()).toFixed(1)}%)</p>` +
     ACHIEVEMENTS.map(a => `<div class="arow ${S.ach.has(a.id) ? 'got' : ''}"><span class="bi">${S.ach.has(a.id) ? a.icon : '🔒'}</span><span class="bt"><b>${a.name}</b><small>${a.desc}</small></span></div>`).join('');
 }
 // Plain-words status under the Rebirth button: how far the next egg is, or why the payout is what it is.
@@ -176,7 +178,7 @@ function refreshStats() {
   const own = S.b.reduce((a, b) => a + b, 0), up = S.upg.size;
   const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Best click combo', S.bestCombo || 0], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
-    ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', 'x' + eggMult().toFixed(2)], ['Trophy bonus', '+' + S.ach.size + '%'],
+    ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', 'x' + eggMult().toFixed(2)], ['Trophy bonus', '+' + +(S.ach.size * trophyPct()).toFixed(1) + '%'],
     ['Golden Geese caught', S.golds], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
     ['Time played', fmtTime(S.play)], ['Earned while away', fmt(S.offlineEarned) + ` (${S.offlineTrips} trip${S.offlineTrips === 1 ? '' : 's'})`]];
   $('#statbox').innerHTML = '<h3>Stats</h3>' + rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
@@ -272,7 +274,7 @@ gold.addEventListener('pointerdown', e => {
   const roll = Math.random(), owned = S.b.map((c, i) => c > 0 ? i : -1).filter(i => i >= 0);
   if (roll < 0.4) { addBuff({ id: 'frenzy', name: 'Honk Frenzy x7', icon: '🔥', prod: 7, until: Date.now() + 20000 + 10000 * lvl('gold') }); pop(x, y, 'HONK FRENZY x7!', 'big gold'); }
   else if (roll < 0.6) { addBuff({ id: 'storm', name: 'Click Storm x20', icon: '⚡', click: 20, until: Date.now() + 15000 + 5000 * lvl('gold') }); pop(x, y, 'CLICK STORM x20!', 'big gold'); }
-  else if (roll < 0.75 && owned.length) { const bi = owned[Math.floor(Math.random() * owned.length)]; addBuff({ id: 'boom', name: `${BUILDINGS[bi].name}s x10`, icon: BUILDINGS[bi].icon, m: 10, bi, until: Date.now() + 30000 }); pop(x, y, `${BUILDINGS[bi].name.toUpperCase()} BOOM x10!`, 'big gold'); }
+  else if (roll < 0.75 && owned.length) { const bi = owned[Math.floor(Math.random() * owned.length)]; addBuff({ id: 'boom', name: `${plural(BUILDINGS[bi].name)} x10`, icon: BUILDINGS[bi].icon, m: 10, bi, until: Date.now() + 30000 }); pop(x, y, `${BUILDINGS[bi].name.toUpperCase()} BOOM x10!`, 'big gold'); }
   else { const g = Math.max(13, cps() * 600 + clickPower() * 30); earn(g); pop(x, y, '+' + fmt(g) + ' LUCKY!', 'big gold'); }
 });
 
@@ -294,7 +296,7 @@ function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vo
 [sfx, mus, vol].forEach(el => el.oninput = applySettings);
 $('#exp').onclick = () => { save(); $('#savebox').value = btoa(localStorage.getItem(KEY)); $('#savebox').select(); };
 $('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; applySkin(); skinKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
-$('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); perkKey = ''; buffs = []; saleUntil = 0; upgKey = achKey = ''; refresh(true); } };
+$('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); applySkin(); skinKey = ''; perkKey = ''; buffs = []; saleUntil = 0; upgKey = achKey = ''; refresh(true); } };
 $('#mok').onclick = () => { $('#modal').hidden = true; };
 
 // ---------- boot / loop ----------
@@ -314,7 +316,7 @@ refresh(true);
 let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
-  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * [0, 2, 4, 8][lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); S.play += dt; S.runT += dt;
+  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); S.play += dt; S.runT += dt;
   acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); } }
   requestAnimationFrame(frame);
 }

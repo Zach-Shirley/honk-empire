@@ -119,8 +119,10 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 .ye{color:var(--mut);font-size:.8rem;text-align:center;padding:10px 4px}
 @media (max-width:760px){#yard{max-height:84px;margin:0 8px 30px}.yp{max-height:1.2em;font-size:.76rem}.yi{font-size:1.05rem}}
 @media (prefers-reduced-motion:reduce){#orbit .ring,#orbit .ring i b{animation:none}}
-#orbit{transform:scale(.9);transform-origin:50% 48%}
-@media (max-width:760px){#orbit{transform:scale(.74)}}
+/* orbits are squashed vertically so the outer ring stays under the honk counter; icons are stretched back */
+#orbit{--ox:.9;--oy:.65;transform:scale(var(--ox),var(--oy));transform-origin:50% 48%}
+#orbit .ring i u{transform:translate(-50%,-50%) rotate(calc(-1 * var(--a))) scaleY(calc(var(--ox) / var(--oy)))}
+@media (max-width:760px){#orbit{--ox:.68;--oy:.45}}
 
 /* combo chip sits under the yard so it never covers the honk counter */
 #combo{top:auto;left:auto;right:8px;bottom:6px;transform:none;font-size:.72rem}
@@ -129,4 +131,5 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 #yardin{padding:0 8px}
 .yr{height:32px;box-sizing:border-box;padding:0;scroll-snap-align:start;overflow:hidden}
 @media (max-height:760px){#yard{max-height:98px}}
-@media (max-width:760px){#yard{max-height:80px}.yr{height:26px}#orbit{transform:scale(.64)}}
+@media (max-width:760px){#yard{max-height:80px}.yr{height:26px}}
+.cost:empty::before{content:none}

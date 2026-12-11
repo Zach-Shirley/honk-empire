@@ -19,14 +19,17 @@ export const BUILDINGS = [
 export const GROWTH = 1.13;
 export const growthOf = l => GROWTH - 0.003 * l;
 // Golden Egg shop: permanent perks bought with unspent eggs.
+// Value at each perk level (index 0 = not bought).
+export const BEAK_MULT = [1, 2, 4, 8, 16];
+export const AUTO_RATE = [0, 2, 4, 8, 16];
 const omenCosts = Array.from({ length: 60 }, (_, l) => Math.round(250 * Math.pow(1.28, l)));
 export const PERKS = [
   { id: 'head', name: 'Head Start', icon: '🏁', costs: [1, 3, 9, 27, 81], desc: l => `Start each run with ${10 * l} Crumb Buckets and ${3 * l} Pond Interns.` },
-  { id: 'beak', name: 'Mighty Beak', icon: '💪', costs: [2, 8, 30, 120], desc: l => `Clicks are x${[1, 2, 4, 8, 16][l]}.` },
+  { id: 'beak', name: 'Mighty Beak', icon: '💪', costs: [2, 8, 30, 120], desc: l => `Clicks are x${BEAK_MULT[l]}.` },
   { id: 'disc', name: 'Bulk Bread Deal', icon: '🏷️', costs: [2, 6, 18, 60, 200], desc: l => `Buildings cost ${l * 5}% less.` },
   { id: 'gold', name: 'Goose Magnet', icon: '🧲', costs: [3, 10], desc: l => `Golden Geese come ${l * 30}% sooner and Frenzy lasts ${l * 10}s longer.` },
   { id: 'off', name: 'Night Shift', icon: '🌙', costs: [2, 8, 30, 100], desc: l => `Offline earnings at ${50 + 25 * l}% speed, up to ${8 + 4 * l}h.` },
-  { id: 'auto', name: 'Auto-Honker', icon: '🤖', costs: [4, 12, 36, 110], desc: l => `A robot honks for you ${[0, 2, 4, 8, 16][l]} times a second.` },
+  { id: 'auto', name: 'Auto-Honker', icon: '🤖', costs: [4, 12, 36, 110], desc: l => `A robot honks for you ${AUTO_RATE[l]} times a second.` },
   { id: 'lucky', name: 'Lucky Eggs', icon: '🍀', costs: [5, 15, 45, 150, 500], desc: l => `Rebirths give +${l * 10}% more eggs.` },
   { id: 'combo', name: 'Combo Mastery', icon: '🔥', costs: [60, 600, 6000], desc: l => `Click combos can reach x${2 + l} instead of x2.` },
   { id: 'cheap', name: 'Landlord Goose', icon: '🏠', costs: [150, 800, 4000, 20000, 100000], desc: l => `Buildings get pricier ${(l * 0.3).toFixed(1)}% slower with each one you own.` },
@@ -35,41 +38,48 @@ export const PERKS = [
   { id: 'omen', name: 'Golden Omen', icon: '🔮', costs: omenCosts, desc: l => `All honks x${(1 + 0.03 * l).toFixed(2)}. Keeps getting pricier.` },
 ];
 export const CLICK_UPGRADES = [
-  { id: 'c1', name: 'Louder Honk', cost: 100, mult: 2, desc: 'Clicks are x2.', icon: '🔊' },
-  { id: 'c2', name: 'Honk Training', cost: 1000, mult: 2, desc: 'Clicks are x2.', icon: '🎓' },
-  { id: 'c3', name: 'Golden Beak', cost: 25000, mult: 2, desc: 'Clicks are x2.', icon: '🥇' },
-  { id: 'c4', name: 'Thunder Lungs', cost: 1.5e6, mult: 2, desc: 'Clicks are x2.', icon: '⚡' },
-  { id: 'c5', name: 'Cosmic Honk', cost: 2e8, mult: 2, desc: 'Clicks are x2.', icon: '🌌' },
+  { id: 'c1', name: 'Louder Honk', cost: 100, mult: 2, desc: 'Open wider. Clicks are x2.', icon: '🔊' },
+  { id: 'c2', name: 'Honk Training', cost: 1000, mult: 2, desc: 'Daily scales at dawn. Clicks are x2 again.', icon: '🎓' },
+  { id: 'c3', name: 'Golden Beak', cost: 25000, mult: 2, desc: 'Shiny and resonant. Doubles your clicks.', icon: '🥇' },
+  { id: 'c4', name: 'Thunder Lungs', cost: 1.5e6, mult: 2, desc: 'Windows rattle. Every click counts twice.', icon: '⚡' },
+  { id: 'c5', name: 'Cosmic Honk', cost: 2e8, mult: 2, desc: 'Aliens file a complaint. Clicks x2.', icon: '🌌' },
   { id: 'p1', name: 'Honk Echo', cost: 5e4, pct: 0.01, desc: 'Each click also gives 1% of your honks/sec.', icon: '🔁' },
   { id: 'p2', name: 'Honk Echo II', cost: 5e7, pct: 0.02, desc: 'Each click gives +2% more of your honks/sec.', icon: '🔁' },
   { id: 'p3', name: 'Honk Echo III', cost: 5e10, pct: 0.05, desc: 'Each click gives +5% more of your honks/sec.', icon: '🔁' },
-  { id: 'c6', name: 'Honk Black Belt', cost: 3e10, mult: 3, desc: 'Clicks are x3.', icon: '🥋' },
-  { id: 'c7', name: 'Beak of the Gods', cost: 5e13, mult: 3, desc: 'Clicks are x3.', icon: '🔱' },
+  { id: 'c6', name: 'Honk Black Belt', cost: 3e10, mult: 3, desc: 'One focused honk. Clicks are x3.', icon: '🥋' },
+  { id: 'c7', name: 'Beak of the Gods', cost: 5e13, mult: 3, desc: 'Mortals cover their ears. Triples your clicks.', icon: '🔱' },
   { id: 'p4', name: 'Honk Echo IV', cost: 5e13, pct: 0.1, desc: 'Each click gives +10% more of your honks/sec.', icon: '🔁' },
 ];
-export const TIERS = [{ n: 1, c: 10, name: 'Polished' }, { n: 10, c: 100, name: 'Turbo' }, { n: 25, c: 1000, name: 'Mega' }, { n: 50, c: 10000, name: 'Ultra' }, { n: 100, c: 1e5, name: 'Omega' }];
+export const plural = n => n === 'The Great Goose' ? 'Great Geese' : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
+export const TIERS = [
+  { n: 1, c: 10, name: 'Polished', does: p => `A fresh shine: ${p} make x2 honks.` },
+  { n: 10, c: 100, name: 'Turbo', does: p => `Twice as fast: ${p} make x2 again.` },
+  { n: 25, c: 1000, name: 'Mega', does: p => `Super-sized ${p}. Their honks double.` },
+  { n: 50, c: 10000, name: 'Ultra', does: p => `${p} work double shifts. x2 honks.` },
+  { n: 100, c: 1e5, name: 'Omega', does: p => `The final form of ${p}. x2 once more.` },
+];
 export const GLOBAL_UPGRADES = [
   { id: 'g1', name: 'Fancy Hat', cost: 1e4, mult: 1.1, req: 5e3, desc: 'All production +10%.', icon: '🎩' },
   { id: 'g2', name: 'Tiny Monocle', cost: 1e7, mult: 1.15, req: 5e6, desc: 'All production +15%.', icon: '🧐' },
   { id: 'g3', name: 'Honk Podcast', cost: 1e10, mult: 1.2, req: 5e9, desc: 'All production +20%.', icon: '🎙️' },
   { id: 'g4', name: 'Goose Cape', cost: 1e13, mult: 1.25, req: 5e12, desc: 'All production +25%.', icon: '🦸' },
-  { id: 'g5', name: 'Crown of Honk', cost: 1e16, mult: 1.5, req: 5e15, desc: 'All production +50%.', icon: '👑' },
-  { id: 'g6', name: 'Honk Merch Store', cost: 1e18, mult: 1.5, req: 5e17, desc: 'All production +50%.', icon: '🛍️' },
-  { id: 'g7', name: 'Honk Movie Deal', cost: 1e21, mult: 2, req: 5e20, desc: 'All production x2.', icon: '🎬' },
-  { id: 'g8', name: 'Goose Constellation', cost: 1e25, mult: 2, req: 5e24, desc: 'All production x2.', icon: '🌠' },
+  { id: 'g5', name: 'Crown of Honk', cost: 1e16, mult: 1.5, req: 5e15, desc: 'Royalty has perks. All production +50%.', icon: '👑' },
+  { id: 'g6', name: 'Honk Merch Store', cost: 1e18, mult: 1.5, req: 5e17, desc: 'Mugs, hats, tiny scarves. All production +50%.', icon: '🛍️' },
+  { id: 'g7', name: 'Honk Movie Deal', cost: 1e21, mult: 2, req: 5e20, desc: 'Coming soon: HONK, the movie. All production x2.', icon: '🎬' },
+  { id: 'g8', name: 'Goose Constellation', cost: 1e25, mult: 2, req: 5e24, desc: 'Your face, in the stars. All production x2.', icon: '🌠' },
 ];
 // Upgrade list built once: per-building tiers
 export function buildingUpgrades() {
   const out = [];
   BUILDINGS.forEach((b, i) => TIERS.forEach((t, j) => out.push({
     id: `b${i}_${j}`, bi: i, need: t.n, cost: b.base * t.c, mult: 2,
-    name: `${t.name} ${b.name}`, icon: b.icon, desc: `${b.name} makes x2 honks.`,
+    name: `${t.name} ${b.name}`, icon: b.icon, desc: t.does(plural(b.name)),
   })));
   return out;
 }
 export const ACHIEVEMENTS = (() => {
   const a = [];
-  const pl = n => n === 'The Great Goose' ? 'Great Geese' : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
+  const pl = plural;
   [1, 100, 1000, 10000, 100000, 1e6].forEach(n => a.push({ id: `clk${n}`, name: n === 1 ? 'First Honk' : `${n.toLocaleString()} Honks Clicked`, desc: `Click the goose ${n.toLocaleString()} time${n > 1 ? 's' : ''}.`, test: s => s.clicks >= n, icon: '👆' }));
   [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e21].forEach((n, i) => a.push({ id: `tot${i}`, name: ['Honk Rookie', 'Honkionaire', 'Honkillionaire', 'Trillion-Honk Club', 'Quadrillion Quacker', 'Honk Overload', 'Honk Infinity-ish'][i], desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '💰' }));
   BUILDINGS.forEach((b, i) => {
