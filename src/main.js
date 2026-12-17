@@ -352,7 +352,7 @@ function banner(text) {
 }
 
 // ---------- achievements / toasts ----------
-function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; const box = $('#toasts'); box.append(t); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3100); }
+function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; const box = $('#toasts'); box.append(t); while (box.children.length > (innerWidth <= 760 ? 2 : 3)) box.firstChild.remove(); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3100); }
 function checkAch() {
   const before = S.ach.size, got = ACHIEVEMENTS.filter(a => !S.ach.has(a.id) && a.test(S));
   if (!got.length) return;
@@ -474,7 +474,7 @@ function welcomeBack() {
     <span class="pbar"><i style="width:${(100 * away / cap).toFixed(1)}%"></i></span><p class="fine">${raw > cap ? `The ${cap / 3600}h nest was full, so anything after that was not counted.` : `The nest holds up to ${cap / 3600}h.`} Night Shift and trophy ranks make it bigger.</p>
     ${ready.length ? `<div class="ready">${ready.map(t => `<div>${t}</div>`).join('')}</div>` : ''}`;
 }
-if (load()) { if (S.seen === undefined) S.seen = tierOf(S.lifetime); offlineMsg = welcomeBack(); }
+if (load()) { if (S.seen === undefined) S.seen = tierOf(S.lifetime); checkAch(); offlineMsg = welcomeBack(); }
 // A tab left in the background (or a sleeping phone) also gets the welcome-back screen.
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
