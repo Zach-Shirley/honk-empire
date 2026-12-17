@@ -7,7 +7,7 @@ import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, trip
 import { CHALLENGES, OFFER_SECS, nextGap, prizeOf } from './challenge.js';
 import { scene } from './scenes.js';
 import { SOUVENIRS, SLOTS, souvenir, owns, cleanWear, layers, preview } from './souvenirs.js';
-import { CHAPTERS, advance, goalDone } from './chronicle.js';
+import { CHAPTERS, ART, advance, goalDone } from './chronicle.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -17,7 +17,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -372,6 +372,13 @@ function checkStory() {
   if (now - before > 1) toast(`<span>📖</span><div><b>${now - before} chapters written</b><small>Read them in the Trophies tab</small></div>`, 'gold');
   else { banner(`Chapter ${now} complete`); toast(`<span>📖</span><div><b>${c.title}</b><small>A new page is waiting in the Trophies tab</small></div>`, 'gold'); }
 }
+// The ending: shown once, when the last page is written and no other message is open.
+function finale() {
+  const rows = [['Time played', fmtTime(S.play)], ['Honks ever', fmt(S.lifetime)], ['Clicks', fmt(S.clicks)], ['Rebirths', S.rebirths], ['Crowns', S.crowns], ['Stars', `${starsTotal(S.mig)}/${STOPS.length * MAX_STARS}`], ['Trophies', `${S.ach.size}/${ACHIEVEMENTS.length}`], ['Challenges won', S.chalWon], ['Golden Geese', S.golds]];
+  $('#mtxt').innerHTML = `<h2>Home at last</h2><div class="art">${scene('home', 3)}</div><p>${CHAPTERS[CHAPTERS.length - 1].page}</p>
+    <div class="fstats">${rows.map(r => `<div><small>${r[0]}</small><b>${r[1]}</b></div>`).join('')}</div><p class="fine">The end of the story. The pond stays open.</p>`;
+  $('#modal').hidden = false; A.golden();
+}
 let chronKey = '', chronAt = 0;
 function refreshStory() {
   const done = S.story || 0, unread = done - (S.storyRead || 0), badge = $('#cbadge');
@@ -382,8 +389,9 @@ function refreshStory() {
   if (chronKey !== String(done)) {
     chronKey = String(done); chronAt = 0;
     $('#chron').innerHTML = `<h3>The Honk Chronicle <small>${done}/${CHAPTERS.length} chapters</small></h3>` +
-      (c ? `<p class="chap">Chapter ${done + 1} · ${c.title}</p><div id="cgoals"></div>` : '<p class="chap">The story is complete. Thank you for honking.</p>') +
-      CHAPTERS.slice(0, done).map((x, i) => `<details ${i === done - 1 ? 'open' : ''}><summary>${i + 1}. ${x.title}</summary><p>${x.page}</p></details>`).reverse().join('');
+      (c ? `<p class="chap">Chapter ${done + 1} · ${c.title}</p><div id="cgoals"></div>` : '<p class="chap">The story is complete. Thank you for honking.</p><button class="go wide" id="seefin">See the ending again</button>') +
+      CHAPTERS.slice(0, done).map((x, i) => `<details ${i === done - 1 ? 'open' : ''}><summary>${i + 1}. ${x.title}</summary><div class="art">${scene(ART[i])}</div><p>${x.page}</p></details>`).reverse().join('');
+    const fin = $('#seefin'); if (fin) fin.onclick = finale;
   }
   if (c && Date.now() - chronAt > 500) {
     chronAt = Date.now();
@@ -562,7 +570,7 @@ let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
   const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); chalFrame(dt); S.play += dt; S.runT += dt;
-  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); tickChalText(); if (++slow % 4 === 0) { checkAch(); checkStory(); refreshAch(); refreshHat(); checkMilestone(); refreshStory(); } }
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); tickChalText(); if (++slow % 4 === 0) { checkAch(); checkStory(); refreshAch(); refreshHat(); checkMilestone(); refreshStory(); if (S.story >= CHAPTERS.length && !S.finale && $('#modal').hidden) { S.finale = 1; finale(); save(); } } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

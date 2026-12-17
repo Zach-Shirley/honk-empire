@@ -2,6 +2,7 @@
 import { BUILDINGS, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, PERKS, growthOf, ACHIEVEMENTS, RANKS } from '../src/data.js';
 import { STOPS, MAX_STARS, freshMig, blocked, migMult, tripSecs, haulOf, starsTotal, visited } from '../src/migrate.js';
 import { prizeOf } from '../src/challenge.js';
+import { advance } from '../src/chronicle.js';
 import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from '../src/balance.js';
 const HOURS = +process.argv[2] || 12, CPS_CLICK = +(process.argv[3] ?? 2);
 const ALL = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...buildingUpgrades().map(u => ({ ...u, kind: 'b' })), ...GLOBAL_UPGRADES.map(u => ({ ...u, kind: 'g' }))];
@@ -20,7 +21,7 @@ const G = () => growthOf(lvl('cheap'));
 const cost = (i, n) => (1 - 0.05 * lvl('disc')) * BUILDINGS[i].base * Math.pow(G(), n);
 const eggGain = () => eggGainOf(S.run, 0.1 * lvl('lucky'), S.eggs, runT);
 const free = () => S.eggs - S.spent;
-let t = 0; const mark = {}; const log = [];
+let t = 0; const mark = {}; const log = []; let story = 0;
 const note = (k) => { if (!mark[k]) { mark[k] = t; log.push(`${(t / 3600).toFixed(2)}h ${k}`); } };
 const fresh = () => { S.honks = 0; S.run = 0; S.b = BUILDINGS.map(() => 0); S.b[0] = 10 * lvl('head'); S.b[1] = 3 * lvl('head'); S.upg = new Set(); };
 fresh(); let runT = 0;
@@ -34,8 +35,9 @@ while (t < HOURS * 3600) {
   if (t % 30 === 0) { for (const a of ACHIEVEMENTS) if (!S.ach.has(a.id) && a.test(S)) S.ach.add(a.id); RANKS.forEach(r => S.ach.size >= r.n && note('rank ' + r.name)); note(S.ach.size >= 100 && 'trophies100' || 'start'); }
   // CHAL=1: win a timed challenge about every six minutes
   if (process.env.CHAL && t % 360 === 0) { const g = prizeOf(cps(), clickP(), rank('leader'), +(process.env.PAY || 46)); S.honks += g; S.lifetime += g; S.run += g; }
+  if (t % 30 === 0) { const n = advance(story, S); while (story < n) note('chapter ' + (++story)); }
   if (t % CHECK === 0) {
-    for (const trip of S.mig.trips.filter(x => x.end <= t)) { const i = STOPS.findIndex(s => s.id === trip.id), s = STOPS[i]; const g = haulOf(cps(), s); S.honks += g; S.lifetime += g; S.run += g; S.mig.stars[s.id] = Math.min(MAX_STARS, (S.mig.stars[s.id] || 0) + 1); S.mig.trips.splice(S.mig.trips.indexOf(trip), 1); S.mig.flown++; if (S.mig.stars[s.id] === 1) note('place ' + visited(S.mig) + ' ' + s.name); [18, 36].forEach(n => starsTotal(S.mig) >= n && note('stars ' + n)); }
+    for (const trip of S.mig.trips.filter(x => x.end <= t)) { const i = STOPS.findIndex(s => s.id === trip.id), s = STOPS[i]; const g = haulOf(cps(), s); S.honks += g; S.lifetime += g; S.run += g; S.mig.stars[s.id] = Math.min(MAX_STARS, (S.mig.stars[s.id] || 0) + 1); S.mig.trips.splice(S.mig.trips.indexOf(trip), 1); S.mig.flown++; if (S.mig.stars[s.id] === 1) note('place ' + visited(S.mig) + ' ' + s.name); [18, 36].forEach(n => starsTotal(S.mig) >= n && note('stars ' + n)); const k = Object.values(S.mig.stars).filter(n => n >= 3).length; if (k) note('souvenirs ' + k); }
     // launch: a new place first, otherwise the longest one that still needs stars
     for (let k = 0; k < 2; k++) { const open = STOPS.map((s, i) => i).filter(i => !blocked(S.mig, i, S.lifetime) && (S.mig.stars[STOPS[i].id] || 0) < MAX_STARS); if (!open.length) break; const i = open.find(x => !S.mig.stars[STOPS[x].id]) ?? open[open.length - 1]; S.mig.trips.push({ id: STOPS[i].id, end: t + tripSecs(STOPS[i], rank('baron')), total: 0 }); }
   }
