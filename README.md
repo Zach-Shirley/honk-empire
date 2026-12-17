@@ -2,9 +2,18 @@
 
 Click the goose. Build an empire of honks. Rebirth into Golden Eggs. (Repo name: honk-empire.)
 
-An original idle/incremental clicker: ten buildings, tiered upgrades, 45 trophies, Golden Goose events, a rebirth loop, offline earnings, and a fully synthesized soundtrack. Saves in your browser; installable and playable offline.
+An original idle clicker with a long arc:
 
-**Play:** https://honk-empire.vercel.app
+- 18 buildings, tiered upgrades and a goose yard that draws everything you own
+- Two prestige layers: rebirth into Golden Eggs, then ascend into Celestial Crowns
+- **Migrations**: your flock flies to 12 places in real time and brings back permanent stars
+- **Timed challenges**, Golden Goose visits and random events
+- About 150 trophies with progress bars, and trophy ranks that give lasting rewards
+- Offline earnings with a welcome-back summary, unlockable goose skins, synthesized soundtrack
+
+Saves in your browser; installable and playable offline.
+
+**Play:** https://zach-shirley.github.io/honk-empire/
 
 ## Controls
 Space / Enter or tap = honk · 1–9, 0 = buy building · Shift+1–4 = quantity · M = mute

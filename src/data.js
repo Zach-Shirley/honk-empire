@@ -15,10 +15,10 @@ export const BUILDINGS = [
   { id: 'sing', name: 'Honk Singularity', icon: '🕳️', base: 1.4e13, cps: 7.5e+10, desc: 'Everything eventually honks.' },
   { id: 'multi', name: 'Honk Multiverse', icon: '🪐', base: 2.1e14, cps: 3.8e11, desc: 'Every universe has a goose. Every goose honks.' },
   { id: 'great', name: 'The Great Goose', icon: '🦢', base: 3.3e15, cps: 6e12, desc: 'The first goose. The last honk.' },
-  { id: 'nursery', name: 'Nebula Nursery', icon: '🌌', base: 6e16, cps: 8e13, desc: 'Goslings hatched out of star dust.' },
-  { id: 'sun', name: 'Honk Sun', icon: '☀️', base: 1.2e18, cps: 1.2e15, desc: 'It rises every morning and honks about it.' },
-  { id: 'dream', name: 'Dream Pond', icon: '🫧', base: 3e19, cps: 2e16, desc: 'Sleeping geese honk the loudest.' },
-  { id: 'cosmic', name: 'The Cosmic Egg', icon: '🥚', base: 8e20, cps: 3.5e17, desc: 'Something inside is warming up its voice.' },
+  { id: 'nursery', name: 'Nebula Nursery', icon: '🌌', base: 2e22, cps: 4e16, desc: 'Goslings hatched out of star dust.' },
+  { id: 'sun', name: 'Honk Sun', icon: '☀️', base: 2e24, cps: 1.5e18, desc: 'It rises every morning and honks about it.' },
+  { id: 'dream', name: 'Dream Pond', icon: '🫧', base: 2e26, cps: 6e19, desc: 'Sleeping geese honk the loudest.' },
+  { id: 'cosmic', name: 'The Cosmic Egg', icon: '🥚', base: 5e28, cps: 4e21, desc: 'Something inside is warming up its voice.' },
 ];
 export const GROWTH = 1.13;
 export const growthOf = l => GROWTH - 0.003 * l;
