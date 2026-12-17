@@ -131,7 +131,7 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 #yardin{padding:0 8px}
 .yr{height:32px;box-sizing:border-box;padding:0;scroll-snap-align:start;overflow:hidden}
 @media (max-height:760px){#yard{max-height:98px}}
-@media (max-width:760px){#yard{max-height:80px}.yr{height:26px}}
+@media (max-width:760px){#yard{max-height:54px;flex:none}.yr{height:26px}}
 .cost:empty::before{content:none}
 
 /* progress bars, next goal, milestone banner, trophy ranks */

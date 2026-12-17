@@ -18,7 +18,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, finds: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, finds: 0, migSeen: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -188,7 +188,7 @@ function refreshAsc() {
 }
 function ascend() {
   const g = crownGain(); if (g < 1) return;
-  if (!confirm(`Ascend for ${g} Celestial Crown${g > 1 ? 's' : ''}? You lose ALL ${S.eggs} Golden Eggs, your Egg Shop perks, honks, buildings and upgrades. Crowns are permanent.`)) return;
+  if (!confirm(`Ascend for ${g} Celestial Crown${g > 1 ? 's' : ''}? You lose ALL ${S.eggs} Golden Eggs, your Egg Shop perks, honks, buildings and upgrades. Crowns are permanent.${flockWarning()}`)) return;
   S.crowns += g; S.ascensions++; S.eggs = 0; S.spent = 0; S.perks = {}; S.honks = 0; S.run = 0; S.runT = 0; S.b = BUILDINGS.map(() => 0); S.upg = new Set(); buffs = []; saleUntil = 0; upgKey = ''; perkKey = '';
   A.ascend(); burst(innerWidth / 2, innerHeight / 2, 200, 2.4); checkAch(); save(); refresh(true);
   toast(`<span>👑</span><div><b>Ascended!</b><small>+${g} crown${g > 1 ? 's' : ''}. All honks now x${crownMultOf(S.crowns).toFixed(2)}.</small></div>`, 'gold');
@@ -196,7 +196,7 @@ function ascend() {
 let perkKey = '';
 function refreshPerks() {
   const key = JSON.stringify(S.perks) + S.eggs + S.spent; if (key === perkKey) return; perkKey = key;
-  $('#perks').innerHTML = `<h3>Egg Shop <small>${eggsFree()} eggs to spend</small></h3>` + PERKS.map(p => {
+  $('#perks').innerHTML = `<h3>Egg Shop <small>${eggsFree()} egg${eggsFree() === 1 ? '' : 's'} to spend</small></h3>` + PERKS.map(p => {
     const l = lvl(p.id), max = p.costs.length, c = p.costs[l];
     return `<button class="perk ${l < max && eggsFree() >= c ? 'can' : ''}" data-p="${p.id}" ${l >= max ? 'disabled' : ''}><span class="bi">${p.icon}</span><span class="bt"><b>${p.name} <em>${l}/${max}</em></b><small>${l ? 'Now: ' + p.desc(l) : ''}${l && l < max ? '<br>' : ''}${l < max ? 'Next: ' + p.desc(l + 1) : ''}</small></span><span class="cost eggc">${l >= max ? 'MAX' : c}</span></button>`;
   }).join('');
@@ -289,6 +289,7 @@ function refreshMig() {
   refreshBackdrop();
   const unlocked = S.lifetime >= STOPS[0].need / 4 || S.mig.flown > 0 || S.mig.trips.length > 0;
   $('#migtab').hidden = !unlocked;
+  if (unlocked && !S.migSeen) { S.migSeen = 1; if (!S.mig.flown && !S.mig.trips.length) { banner('Migrations unlocked!'); toast('<span>🧭</span><div><b>New: Migrations</b><small>Send your flock away from the 🧭 tab</small></div>', 'gold'); } }
   if (!unlocked) return;
   const ready = landed().length, badge = $('#mbadge'); badge.hidden = !ready; badge.textContent = ready;
   if (ready > readyCount) { A.ach(); toast('<span>🪿</span><div><b>A flock has landed</b><small>Collect it in the Migrate tab</small></div>', 'gold'); }
@@ -300,7 +301,7 @@ function refreshMig() {
     migKey = key;
     const trips = S.mig.trips.map(t => { const s = STOPS.find(x => x.id === t.id), done = t.end <= now; return `<div class="trip ${done ? 'done' : ''}"><span class="bi">${s.icon}</span><span class="bt"><b>${done ? 'Home from' : 'Flying to'} ${s.name}</b><small data-end="${t.end}"></small><span class="pbar"><i data-total="${t.total}" data-fill="${t.end}"></i></span></span>${done ? `<button class="go" data-c="${s.id}">Collect</button>` : ''}</div>`; }).join('');
     const free = flocks(S.mig) - S.mig.trips.length;
-    $('#migbox').innerHTML = `<div class="card mighead"><h2>Migrations</h2><p>Send your flock away. It flies in real time, brings back a pile of honks and a <b>star</b> worth +${Math.round(STAR_BONUS * 100)}% on everything, forever.</p>
+    $('#migbox').innerHTML = `<div class="card mighead"><h2>Migrations</h2><p>Send your flock away. It flies in real time, brings back a pile of honks and a <b>star</b> worth +${Math.round(STAR_BONUS * 100)}% on everything, forever. The honks are counted from your honks/sec when you collect.</p>
       <div class="stats"><div><small>Stars</small><b>${stars}/${STOPS.length * MAX_STARS}</b></div><div><small>Honk bonus</small><b>x${migMult(S.mig).toFixed(2)}</b></div><div><small>Flocks</small><b>${flocks(S.mig)}</b></div></div>
       <div class="path">${STOPS.map(s => `<i class="${S.mig.stars[s.id] ? 'been' : ''}" title="${s.name}">${S.mig.stars[s.id] ? s.icon : '·'}</i>`).join('')}</div></div>
       ${trips}${free > 0 && S.mig.trips.length ? `<p class="fine">${free} flock ready to fly.</p>` : ''}` +
@@ -420,8 +421,9 @@ function findTick(dt) {
   const st = $('#stage'), el = document.createElement('button'); el.className = 'find'; el.textContent = season.find; el.setAttribute('aria-label', season.name);
   // keep to the sides so it never covers the goose
   el.style.left = (Math.random() < 0.5 ? 3 + Math.random() * 10 : 70 + Math.random() * 12) + '%'; el.style.setProperty('--fall', st.clientHeight + 'px');
-  el.onclick = () => { const r = el.getBoundingClientRect(); el.remove(); S.finds = (S.finds || 0) + 1; burst(r.left + r.width / 2, r.top + r.height / 2, 18); A.buy(6);
+  const grab = () => { if (!el.isConnected) return; const r = el.getBoundingClientRect(); el.remove(); S.finds = (S.finds || 0) + 1; burst(r.left + r.width / 2, r.top + r.height / 2, 18); A.buy(6);
     toast(`<span>${season.find}</span><div><b>${season.name}</b><small>${season.line} Found so far: ${S.finds}.</small></div>`); save(); };
+  el.onpointerdown = e => { e.preventDefault(); grab(); }; el.onclick = grab; // onclick covers the keyboard
   el.addEventListener('animationend', () => el.remove()); st.append(el);
 }
 
@@ -541,9 +543,13 @@ gold.addEventListener('pointerdown', e => {
 });
 
 // ---------- rebirth ----------
+// A haul is counted when it is collected, so say so before a reset shrinks it.
+const flockWarning = () => (!S.mig.trips.length ? '' : landed().length
+  ? ' Tip: a flock is home. Cancel and collect it first, or its haul will be much smaller.'
+  : ' Note: a flock is still away. Its haul is counted when you collect, so resetting now makes it much smaller.');
 $('#rebirth').onclick = () => {
   const g = eggGain(); if (g < 1) return;
-  if (!confirm(`Rebirth and gain ${g} Golden Egg${g > 1 ? 's' : ''}? Your honks, buildings and upgrades reset. Eggs and trophies stay.`)) return;
+  if (!confirm(`Rebirth and gain ${g} Golden Egg${g > 1 ? 's' : ''}? Your honks, buildings and upgrades reset. Eggs and trophies stay.${flockWarning()}`)) return;
   S.eggs += g; S.rebirths++; S.honks = 0; S.run = 0; S.runT = 0; S.b = BUILDINGS.map(() => 0); S.b[0] = 10 * lvl('head'); S.b[1] = 3 * lvl('head'); S.upg = new Set(); buffs = []; saleUntil = 0; upgKey = ''; A.rebirth();
   burst(innerWidth / 2, innerHeight / 2, 120, 2); checkAch(); save(); refresh(true); toast(`<span>🥚</span><div><b>Reborn!</b><small>+${g} Golden Egg${g > 1 ? 's' : ''}. All honks now x${eggMult().toFixed(2)}.</small></div>`, 'gold');
 };
