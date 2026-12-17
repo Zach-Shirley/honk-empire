@@ -34,3 +34,11 @@ test('every place has its own scenery and postcard note', async () => {
   for (const a of art) assert.doesNotMatch(a, /undefined|NaN/);
   for (const s of STOPS) assert.ok(s.card, s.id);
 });
+
+test('each place has a souvenir, earned at three stars, one per slot', async () => {
+  const { SOUVENIRS, SLOTS, cleanWear } = await import('../src/souvenirs.js');
+  assert.deepEqual(SOUVENIRS.map(s => s.id).sort(), STOPS.map(s => s.id).sort());
+  for (const s of SOUVENIRS) assert.ok(SLOTS.some(([k]) => k === s.slot), s.id);
+  assert.deepEqual(cleanWear({ head: 'mill', face: 'mill', back: 'home', neck: 'nope' }, { mill: 3, home: 2 }), { head: 'mill' });
+  assert.deepEqual(cleanWear(undefined, {}), {});
+});

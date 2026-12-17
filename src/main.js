@@ -6,6 +6,7 @@ import * as A from './audio.js';
 import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, tripSecs, haulOf, blocked, starsTotal, visited } from './migrate.js';
 import { CHALLENGES, OFFER_SECS, nextGap, prizeOf } from './challenge.js';
 import { scene } from './scenes.js';
+import { SOUVENIRS, SLOTS, souvenir, owns, cleanWear, layers, preview } from './souvenirs.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -15,7 +16,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -27,6 +28,7 @@ function load(str) {
     const f = fresh();
     S = { ...f, ...d, b: BUILDINGS.map((_, i) => d.b?.[i] || 0), upg: new Set((d.upg || []).filter(id => UPG[id])), ach: new Set(d.ach || []), perks: { ...(d.perks || {}) }, mig: cleanMig(d.mig), settings: { ...f.settings, ...(d.settings || {}) } };
     S.ver = d.ver || 1;
+    S.wear = cleanWear(d.wear, S.mig.stars);
     sanitize();
     return true;
   } catch { return false; }
@@ -215,11 +217,13 @@ function refreshHud() {
 }
 function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); refreshGoal(); refreshMig(); }
 function refreshHat() {
-  const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join('') + S.crowns; if (h.dataset.k === key) return; h.dataset.k = key;
+  const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join('') + S.crowns + Object.values(S.wear).join();
+  const has = id => S.upg.has(id) && !(id === 'g2' ? S.wear.face : S.wear.head); if (h.dataset.k === key) return; h.dataset.k = key;
+  const worn = layers(S.wear); $('#behind').innerHTML = worn.back; $('#wear').innerHTML = worn.front;
   h.innerHTML = (S.crowns ? `<ellipse cx="160" cy="${S.upg.has('g1') || S.upg.has('g5') ? -4 : 10}" rx="34" ry="8" fill="none" stroke="#ffe27a" stroke-width="4" opacity=".9"><animate attributeName="opacity" values=".6;1;.6" dur="2s" repeatCount="indefinite"/></ellipse>` : '') + (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
-    (S.upg.has('g1') ? '<g transform="rotate(-8 160 30)"><rect x="132" y="6" width="56" height="26" rx="5" fill="#1a1230"/><rect x="120" y="28" width="80" height="9" rx="4.5" fill="#1a1230"/><rect x="132" y="22" width="56" height="6" fill="#ff3d71"/></g>' : '') +
-    (S.upg.has('g2') ? '<circle cx="169" cy="52" r="13" fill="none" stroke="#ffd36e" stroke-width="3"/><path d="M169 65q4 20-6 36" stroke="#ffd36e" stroke-width="1.5" fill="none"/>' : '') +
-    (S.upg.has('g5') ? '<path d="M138 14l8-18 12 12 10-16 10 16 12-12 8 18z" fill="#ffc933" stroke="#ff9b00" stroke-width="2" transform="translate(-2 4)"/>' : '');
+    (has('g1') ? '<g transform="rotate(-8 160 30)"><rect x="132" y="6" width="56" height="26" rx="5" fill="#1a1230"/><rect x="120" y="28" width="80" height="9" rx="4.5" fill="#1a1230"/><rect x="132" y="22" width="56" height="6" fill="#ff3d71"/></g>' : '') +
+    (has('g2') ? '<circle cx="169" cy="52" r="13" fill="none" stroke="#ffd36e" stroke-width="3"/><path d="M169 65q4 20-6 36" stroke="#ffd36e" stroke-width="1.5" fill="none"/>' : '') +
+    (has('g5') ? '<path d="M138 14l8-18 12 12 10-16 10 16 12-12 8 18z" fill="#ffc933" stroke="#ff9b00" stroke-width="2" transform="translate(-2 4)"/>' : '');
 }
 
 // ---------- migrations ----------
@@ -237,6 +241,7 @@ function collect(id) {
   S.mig.trips.splice(k, 1); S.mig.stars[id] = Math.min(MAX_STARS, had + 1); S.mig.flown++; earn(g);
   A.ascend(); burst(innerWidth / 2, innerHeight / 2, 90, 1.6); migKey = ''; checkAch(); save(); refresh(true);
   if (!had) postcard(id, `+${fmt(g)} honks came home with them, and this.`);
+  else if (had === MAX_STARS - 1) postcard(id, `Third star! They also brought you a souvenir: <b>${souvenir(id).name}</b>.`);
   toast(`<span>${stop.icon}</span><div><b>Home from ${stop.name}: +${fmt(g)} honks</b><small>${had < MAX_STARS ? `New star! All honks +${Math.round(STAR_BONUS * 100)}% forever.` : 'Already three stars here.'}</small></div>`, 'gold');
 }
 let migKey = '', readyCount = 0;
@@ -244,11 +249,29 @@ function postcard(id, lead = '') {
   const s = STOPS.find(x => x.id === id), n = S.mig.stars[id] || 0; if (!s || !n) return;
   const on = S.mig.backdrop === id;
   $('#mtxt').innerHTML = `${lead ? `<p class="fine">${lead}</p>` : ''}<figure class="card-pic">${scene(id, n)}<figcaption><b>Greetings from ${s.name}</b><span>${'★'.repeat(n)}${'☆'.repeat(MAX_STARS - n)}</span></figcaption></figure><p class="note">“${s.card}”</p>
+    ${owns(S.mig.stars, id) ? `<button class="alt" id="wearbtn">${S.wear[souvenir(id).slot] === id ? 'Take off' : 'Wear'} the ${souvenir(id).name}</button>` : `<p class="fine">Three stars here brings home: ${souvenir(id).name}</p>`}
     <button class="alt" id="bdbtn">${on ? 'Back to the night sky' : 'Use as my backdrop'}</button>`;
   $('#modal').hidden = false; $('#mok').textContent = 'Close';
+  const wb = $('#wearbtn'); if (wb) wb.onclick = () => { toggleWear(id); $('#modal').hidden = true; $('#mok').textContent = 'Nice'; };
   $('#bdbtn').onclick = () => { S.mig.backdrop = on ? '' : id; refreshBackdrop(); migKey = ''; save(); $('#modal').hidden = true; };
 }
 let bdKey = '';
+function toggleWear(id) {
+  const s = souvenir(id); if (!s || !owns(S.mig.stars, id)) return;
+  if (S.wear[s.slot] === id) delete S.wear[s.slot]; else S.wear[s.slot] = id;
+  souvKey = ''; refreshHat(); refreshSouvenirs(); save();
+}
+let souvKey = '';
+function refreshSouvenirs() {
+  const key = SOUVENIRS.map(s => (owns(S.mig.stars, s.id) ? (S.wear[s.slot] === s.id ? 2 : 1) : 0)).join('');
+  if (key === souvKey) return; souvKey = key;
+  const have = SOUVENIRS.filter(s => owns(S.mig.stars, s.id)).length;
+  $('#souvs').innerHTML = `<h3>Souvenirs <small>${have}/${SOUVENIRS.length}</small></h3>` + SLOTS.map(([slot, label]) => `<p class="slot">${label}</p><div class="sgrid">` + SOUVENIRS.filter(s => s.slot === slot).map(s => {
+    const got = owns(S.mig.stars, s.id), where = STOPS.find(x => x.id === s.id).name;
+    return `<button class="skin ${S.wear[slot] === s.id ? 'on' : ''}" data-w="${s.id}" ${got ? '' : 'disabled'} aria-pressed="${S.wear[slot] === s.id}">${preview(s.id)}<span>${got ? s.name : '🔒'}</span><small>${got ? '' : `3★ ${where}`}</small></button>`;
+  }).join('') + '</div>').join('');
+}
+$('#souvs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) toggleWear(b.dataset.w); });
 function refreshBackdrop() {
   const id = S.mig.backdrop, key = id + (S.mig.stars[id] || 0); if (key === bdKey) return; bdKey = key;
   $('#backdrop').innerHTML = id ? scene(id, S.mig.stars[id], 'xMidYMax slice') : '';
@@ -529,6 +552,7 @@ function applySkin() {
 }
 let skinKey = '', knownSkins = new Set(SKINS.filter(k => k.test(S)).map(k => k.id));
 function refreshSkins() {
+  refreshSouvenirs();
   SKINS.forEach(k => { if (!knownSkins.has(k.id) && k.test(S)) { knownSkins.add(k.id); toast(`<span>🎨</span><div><b>New goose skin: ${k.name}</b><small>Open Settings to wear it</small></div>`); } });
   const key = S.skin + SKINS.map(k => k.test(S) ? 1 : 0).join(''); if (key === skinKey) return; skinKey = key;
   $('#skins').innerHTML = SKINS.map(k => { const ok = k.test(S); return `<button class="skin ${S.skin === k.id ? 'on' : ''}" data-s="${k.id}" ${ok ? '' : 'disabled'} title="${k.need}"><i style="background:radial-gradient(circle at 35% 30%,${k.c[0]},${k.c[1]} 60%,${k.c[2]})"></i><span>${ok ? k.name : '🔒'}</span><small>${ok ? '' : k.need}</small></button>`; }).join('');

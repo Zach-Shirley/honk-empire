@@ -35,6 +35,7 @@
   </defs>
   <ellipse cx="120" cy="248" rx="80" ry="9" fill="#000" opacity=".4" filter="url(#g-blur)"/>
   <use href="#g-ft"/><use href="#g-ft" x="36"/>
+  <g id="behind"></g>
   <!-- tail feathers -->
   <path d="M52 174C28 162 18 140 28 124c13 7 25 22 31 40z" style="fill:var(--sk2,#b7a9d2)"/>
   <path d="M56 168C37 150 36 127 48 115c11 11 17 29 15 47z" style="fill:var(--sk1,#e9e4f2)"/>
@@ -74,7 +75,7 @@
   <path d="M141 100c-5 10-5 19-1 28l11-4c-4-8-3-15 0-21z" fill="#c42a58"/>
   <path d="M132 94q22 15 46 2" stroke="#e03a6a" stroke-width="11" stroke-linecap="round" fill="none"/>
   <path d="M136 92q20 11 38 2" stroke="#ff8fb0" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".6"/>
-  <g id="hat"></g>
+  <g id="hat"></g><g id="wear"></g>
 </svg>
     </button>
     <div class="hint" id="hint">👆 Tap the goose to honk!</div>
@@ -118,7 +119,7 @@
       <div class="pane" id="p-mig"><div id="migbox"></div></div>
       <div class="pane" id="p-stat"><div class="card" id="statbox"></div></div>
       <div class="pane" id="p-set">
-        <div class="card"><h3 style="margin:0 0 6px">Wardrobe</h3><div id="skins"></div></div>
+        <div class="card"><h3 style="margin:0 0 6px">Wardrobe</h3><div id="skins"></div><div id="souvs"></div></div>
         <div class="card">
           <label class="row"><span>Sound effects</span><input type="checkbox" id="sfx" checked></label>
           <label class="row"><span>Music</span><input type="checkbox" id="mus" checked></label>

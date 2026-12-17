@@ -175,3 +175,7 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 .pc.empty{display:grid;place-items:center;aspect-ratio:8/5.8;background:var(--panel);color:var(--mut);font-style:normal;font-size:1.2rem;box-shadow:inset 0 0 0 1px var(--line)}
 #backdrop .g{display:none}
 @media (min-width:761px){body:has(#chal:not([hidden])) #toasts{bottom:84px}}
+
+/* souvenirs */
+#souvs h3{margin:14px 0 2px}#souvs h3 small{color:var(--gold);font-weight:600;margin-left:6px}.slot{margin:8px 0 4px;color:var(--mut);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sgrid svg{width:100%;height:34px}.sgrid .skin:disabled svg{filter:grayscale(1) brightness(.5)}

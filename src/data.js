@@ -125,6 +125,8 @@ export const ACHIEVEMENTS = (() => {
   add('star18', 'Star Collector', 'Hold 18 migration stars.', '⭐', stars, 18);
   add('star36', 'Every Last Star', 'Hold all 36 migration stars.', '🌟', stars, 36);
   [[1, 'Challenge Accepted'], [10, 'Show-Off'], [50, 'Honk Athlete']].forEach(([n, nm]) => add(`chal${n}`, nm, n === 1 ? 'Win a timed challenge.' : `Win ${n} timed challenges.`, '⏰', s => s.chalWon || 0, n));
+  const kept = s => Object.values(s.mig?.stars || {}).filter(n => n >= 3).length;
+  [[1, 'Something To Wear'], [6, 'Well Travelled'], [12, 'Full Suitcase']].forEach(([n, nm]) => add(`souv${n}`, nm, n === 1 ? 'Bring home a souvenir.' : `Bring home ${n} souvenirs.`, '🧳', kept, n));
   add('perk1', 'Shopper', 'Buy an Egg Shop perk.', '🛒', s => Object.values(s.perks).filter(v => v > 0).length, 1);
   add('upg20', 'Upgrade Addict', 'Buy 20 upgrades.', '🛒', s => s.upg.size, 20);
   return a;
