@@ -47,9 +47,10 @@ function sanitize() {
 }
 // If the game is also open in another tab, the one you are not using stops saving and reloads when you return.
 let stale = false;
+let hiddenAt = 0; // when the tab went into the background; saves keep that time until it is credited
 addEventListener('storage', e => { if (e.key === KEY && !document.hasFocus()) stale = true; });
 addEventListener('focus', () => { if (stale) location.reload(); });
-function save() { if (stale) return; S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, upg: [...S.upg], ach: [...S.ach] })); } catch {} }
+function save() { if (stale) return; S.last = hiddenAt || Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, upg: [...S.upg], ach: [...S.ach] })); } catch {} }
 
 // ---------- math ----------
 const bmult = i => Math.pow(2, [...S.upg].filter(id => UPG[id].kind === 'b' && UPG[id].bi === i).length);
@@ -494,9 +495,8 @@ function welcomeBack() {
 }
 if (load()) { if (S.seen === undefined) S.seen = tierOf(S.lifetime); checkAch(); offlineMsg = welcomeBack(); }
 // A tab left in the background (or a sleeping phone) also gets the welcome-back screen.
-let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (document.hidden) { hiddenAt = hiddenAt || Date.now(); return; }
   if (!hiddenAt || stale) return;
   const long = Date.now() - hiddenAt > 300000; S.last = hiddenAt; hiddenAt = 0; prev = performance.now();
   const msg = welcomeBack(); if (msg && long) { $('#mtxt').innerHTML = msg; $('#modal').hidden = false; } save();
