@@ -187,3 +187,13 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 .art{border-radius:14px;overflow:hidden;margin:8px 0;aspect-ratio:16/10}.art svg{display:block;width:100%;height:100%}
 .fstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.fstats div{background:#0004;border-radius:12px;padding:6px 2px;min-width:0}.fstats small{display:block;color:var(--mut);font-size:.65rem}.fstats b{font-size:.85rem;overflow-wrap:anywhere}
 .go.wide{width:100%;margin:0 0 8px}
+/* the seasons */
+#season{position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:size}#season[hidden]{display:none}
+#season i{position:absolute;top:-14px;width:8px;height:8px;border-radius:50%;scale:var(--s);animation:drift var(--d) linear var(--w) infinite}
+#season .snow{background:#fff;opacity:.75}#season .petal{background:#ffb3cf;border-radius:100% 0;width:10px;height:10px;opacity:.8}
+#season .leaf{background:#e8862c;border-radius:0 100%;width:12px;height:12px;opacity:.8}#season .leaf:nth-child(odd){background:#c9502a}
+#season .firefly{background:#ffe97a;width:5px;height:5px;box-shadow:0 0 8px 3px #ffe97a99;animation-direction:reverse}
+@keyframes drift{to{translate:var(--x) calc(100cqh + 24px);rotate:240deg}}
+.find{position:absolute;z-index:6;top:-52px;width:52px;height:52px;padding:0;font-size:1.9rem;border-radius:50%;background:radial-gradient(#ffffff55,transparent 70%);animation:find 11s linear forwards}
+@keyframes find{to{translate:0 calc(var(--fall) + 60px)}}
+@media (prefers-reduced-motion:reduce){#season{display:none}.find{top:40%;animation-timing-function:steps(1,end)}}

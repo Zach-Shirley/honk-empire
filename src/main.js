@@ -8,6 +8,7 @@ import { CHALLENGES, OFFER_SECS, nextGap, prizeOf } from './challenge.js';
 import { scene } from './scenes.js';
 import { SOUVENIRS, SLOTS, souvenir, owns, cleanWear, layers, preview } from './souvenirs.js';
 import { CHAPTERS, ART, advance, goalDone } from './chronicle.js';
+import { SEASONS, seasonOf, findGap } from './season.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -17,7 +18,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, finds: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -202,7 +203,7 @@ function refreshStats() {
   const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Best click combo', S.bestCombo || 0], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
     ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', 'x' + eggMult().toFixed(2)], ['Trophy bonus', '+' + +(S.ach.size * trophyPct()).toFixed(1) + '%'],
-    ['Chronicle chapters', `${S.story || 0}/${CHAPTERS.length}`], ['Golden Geese caught', S.golds], ['Challenges won', S.chalWon], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
+    ['Chronicle chapters', `${S.story || 0}/${CHAPTERS.length}`], ['Golden Geese caught', S.golds], ['Challenges won', S.chalWon], ['Seasonal finds', S.finds || 0], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
     ['Time played', fmtTime(S.play)], ['Earned while away', fmt(S.offlineEarned) + ` (${S.offlineTrips} trip${S.offlineTrips === 1 ? '' : 's'})`]];
   $('#statbox').innerHTML = '<h3>Stats</h3>' + rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 }
@@ -399,6 +400,25 @@ function refreshStory() {
   }
 }
 
+// ---------- the seasons ----------
+const season = SEASONS[seasonOf(new Date().getMonth())];
+const sky = $('#season'), seasonBox = $('#seasonal');
+sky.innerHTML = Array.from({ length: 16 }, (_, i) => `<i class="${season.drift}" style="left:${(i * 61 + 7) % 100}%;--d:${9 + (i * 7) % 8}s;--w:-${(i * 13) % 16}s;--s:${0.6 + ((i * 5) % 7) / 10};--x:${((i % 5) - 2) * 18}px"></i>`).join('');
+function applySeason() { sky.hidden = !seasonBox.checked; if (!seasonBox.checked) document.querySelector('.find')?.remove(); }
+seasonBox.oninput = () => { applySettings(); applySeason(); };
+let findIn = 30 + Math.random() * 30;
+function findTick(dt) {
+  if (!seasonBox.checked || document.hidden || !$('#modal').hidden || S.clicks < 20 || chal || document.querySelector('.find')) return;
+  if ((findIn -= dt) > 0) return;
+  findIn = findGap(Math.random());
+  const st = $('#stage'), el = document.createElement('button'); el.className = 'find'; el.textContent = season.find; el.setAttribute('aria-label', season.name);
+  // keep to the sides so it never covers the goose
+  el.style.left = (Math.random() < 0.5 ? 3 + Math.random() * 10 : 70 + Math.random() * 12) + '%'; el.style.setProperty('--fall', st.clientHeight + 'px');
+  el.onclick = () => { const r = el.getBoundingClientRect(); el.remove(); S.finds = (S.finds || 0) + 1; burst(r.left + r.width / 2, r.top + r.height / 2, 18); A.buy(6);
+    toast(`<span>${season.find}</span><div><b>${season.name}</b><small>${season.line} Found so far: ${S.finds}.</small></div>`); save(); };
+  el.addEventListener('animationend', () => el.remove()); st.append(el);
+}
+
 // ---------- visible progress ----------
 // The closest of: next building to unlock, next egg, next trophy rank.
 function nextGoal() {
@@ -528,7 +548,7 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(
 function setQty(q) { qty = q; document.querySelectorAll('#qty button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); refreshShop(); }
 document.querySelectorAll('#qty button').forEach(b => b.onclick = () => setQty(b.dataset.q));
 const sfx = $('#sfx'), mus = $('#mus'), vol = $('#vol');
-function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vol: +vol.value }; A.config(S.settings); }
+function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vol: +vol.value, season: $('#seasonal').checked }; A.config(S.settings); }
 [sfx, mus, vol].forEach(el => el.oninput = applySettings);
 $('#exp').onclick = () => { save(); $('#savebox').value = btoa(localStorage.getItem(KEY)); $('#savebox').select(); };
 $('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; applySkin(); skinKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
@@ -562,14 +582,14 @@ document.addEventListener('visibilitychange', () => {
   const long = Date.now() - hiddenAt > 300000; S.last = hiddenAt; hiddenAt = 0; prev = performance.now();
   const msg = welcomeBack(); if (msg && long) { $('#mtxt').innerHTML = msg; $('#modal').hidden = false; } save();
 });
-sfx.checked = S.settings.sfx; mus.checked = S.settings.mus; vol.value = S.settings.vol; A.config(S.settings);
+sfx.checked = S.settings.sfx; mus.checked = S.settings.mus; vol.value = S.settings.vol; A.config(S.settings); seasonBox.checked = S.settings.season !== false; applySeason();
 if (migrated) offlineMsg = `<h2>Balance update</h2><p>${migrated}</p><p class="fine">Eggs now give smaller bonuses, rebirths are capped, and there is a lot more to spend them on. Thanks for playing!</p>` + (offlineMsg || '');
 if (offlineMsg) { $('#mtxt').innerHTML = offlineMsg; $('#modal').hidden = false; }
 refresh(true);
 let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
-  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); chalFrame(dt); S.play += dt; S.runT += dt;
+  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); chalFrame(dt); findTick(dt); S.play += dt; S.runT += dt;
   acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); tickChalText(); if (++slow % 4 === 0) { checkAch(); checkStory(); refreshAch(); refreshHat(); checkMilestone(); refreshStory(); if (S.story >= CHAPTERS.length && !S.finale && $('#modal').hidden) { S.finale = 1; finale(); save(); } } }
   requestAnimationFrame(frame);
 }

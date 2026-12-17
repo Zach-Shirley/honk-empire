@@ -10,6 +10,7 @@ An original idle clicker with a long arc:
 - **Souvenirs**: a third star brings home something for the goose to wear
 - **The Honk Chronicle**: twelve chapters that walk the whole game, each with a page of story and a picture, and an ending
 - **Timed challenges**, Golden Goose visits and random events
+- **Seasons**: the pond follows the real calendar (snow, petals, fireflies, leaves) with a keepsake to tap now and then. Looks only; it can be turned off
 - About 150 trophies with progress bars, and trophy ranks that give lasting rewards
 - Offline earnings with a welcome-back summary, unlockable goose skins, synthesized soundtrack
 

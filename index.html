@@ -15,6 +15,7 @@
 <div id="app">
   <section id="stage">
     <div id="backdrop" aria-hidden="true"></div>
+    <div id="season" aria-hidden="true"></div>
     <div class="hud">
       <div class="count"><span id="honks">0</span><small>honks</small></div>
       <div class="rate"><span id="cps">0</span>/sec <span id="mult" class="chip"></span></div>
@@ -123,6 +124,7 @@
         <div class="card">
           <label class="row"><span>Sound effects</span><input type="checkbox" id="sfx" checked></label>
           <label class="row"><span>Music</span><input type="checkbox" id="mus" checked></label>
+          <label class="row"><span>Seasonal weather</span><input type="checkbox" id="seasonal" checked></label>
           <label class="row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step=".05" value=".6"></label>
           <div class="row2"><button id="exp">Export save</button><button id="imp">Import save</button><button id="wipe" class="danger">Wipe</button></div>
           <textarea id="savebox" placeholder="Save code appears here. Paste one and press Import." rows="3"></textarea>
