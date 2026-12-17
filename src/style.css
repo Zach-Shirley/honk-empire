@@ -197,3 +197,4 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 .find{position:absolute;z-index:6;top:-52px;width:52px;height:52px;padding:0;font-size:1.9rem;border-radius:50%;background:radial-gradient(#ffffff55,transparent 70%);animation:find 11s linear forwards}
 @keyframes find{to{translate:0 calc(var(--fall) + 60px)}}
 @media (prefers-reduced-motion:reduce){#season{display:none}.find{top:40%;animation-timing-function:steps(1,end)}}
+#aall.show-todo .arow.got,#aall.show-got .arow:not(.got){display:none}

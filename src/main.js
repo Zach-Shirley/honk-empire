@@ -136,7 +136,13 @@ function buyUpg(id) { const u = UPG[id]; if (S.honks < u.cost) { A.nope(); retur
 const pct = a => Math.min(1, Math.max(0, a.get(S) / a.goal));
 const bar = p => `<span class="pbar"><i style="width:${(100 * p).toFixed(1)}%"></i></span>`;
 const trophyRow = a => { const got = S.ach.has(a.id); return `<div class="arow ${got ? 'got' : ''}"><span class="bi">${got ? a.icon : '🔒'}</span><span class="bt"><b>${a.name}</b><small>${a.desc}</small>${got || a.goal <= 1 ? '' : bar(pct(a))}</span></div>`; };
-let closeAt = 0;
+let closeAt = 0, achShow = 'all';
+// Filter the long list without rebuilding it.
+$('#alist').addEventListener('click', e => {
+  const b = e.target.closest('#afilter button'); if (!b) return;
+  achShow = b.dataset.f; $('#aall').className = `show-${achShow}`;
+  document.querySelectorAll('#afilter button').forEach(x => x.classList.toggle('on', x === b));
+});
 function refreshAch() {
   const key = S.ach.size + '|' + lvl('trophy');
   if (key !== achKey) {
@@ -145,7 +151,7 @@ function refreshAch() {
     $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +${trophyPct()}% honks (now +${+(S.ach.size * trophyPct()).toFixed(1)}%)</p>
       <div class="ranks"><h3>Trophy ranks <small>${next ? `${next.n - S.ach.size} more for ${next.name}` : 'All earned!'}</small></h3>${next ? bar(S.ach.size / next.n) : ''}` +
       RANKS.map(r => `<div class="rank ${S.ach.size >= r.n ? 'got' : ''}"><span>${r.icon}</span><div><b>${r.name}</b><small>${r.reward}</small></div><em>${S.ach.size >= r.n ? '✓' : r.n}</em></div>`).join('') +
-      `</div><h3 class="ah">Almost there</h3><div id="aclose"></div><h3 class="ah">All trophies</h3>` + ACHIEVEMENTS.map(trophyRow).join('');
+      `</div><h3 class="ah">Almost there</h3><div id="aclose"></div><h3 class="ah">All trophies</h3><div class="qty" id="afilter">${[['all', 'All'], ['todo', `To do ${ACHIEVEMENTS.length - S.ach.size}`], ['got', `Earned ${S.ach.size}`]].map(([f, t]) => `<button data-f="${f}" class="${f === achShow ? 'on' : ''}">${t}</button>`).join('')}</div><div id="aall" class="show-${achShow}">` + ACHIEVEMENTS.map(trophyRow).join('') + '</div>';
   }
   if (tab === 'ach' && Date.now() - closeAt > 1000) {
     closeAt = Date.now();
@@ -598,7 +604,7 @@ setInterval(() => { if (!document.hidden) save(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 // (the autosave below skips hidden tabs so the time away is still counted if the page is discarded)
 addEventListener('pagehide', save);
-window.__honk = { get S() { return S; }, forceEvent() { nextEvent = 0; }, forceGold() { goldAt = 0; }, offer, get chal() { return chal; }, addBuff, get buffs() { return liveBuffs(); }, buy, buyUpg, visibleUpgrades, setQty, earn, save, refresh, cps, clickPower, eggGain };
+window.__honk = { get S() { return S; }, forceFind() { findIn = 0; }, forceEvent() { nextEvent = 0; }, forceGold() { goldAt = 0; }, offer, get chal() { return chal; }, addBuff, get buffs() { return liveBuffs(); }, buy, buyUpg, visibleUpgrades, setQty, earn, save, refresh, cps, clickPower, eggGain };
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.0\.0\.1)$/) || location.search.includes('sw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
