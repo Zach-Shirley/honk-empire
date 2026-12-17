@@ -1,7 +1,7 @@
 import './style.css';
 import { fmt, fmtTime } from './format.js';
 import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from './balance.js';
-import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS, BEAK_MULT, AUTO_RATE, plural } from './data.js';
+import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS, BEAK_MULT, AUTO_RATE, plural, RANKS } from './data.js';
 import * as A from './audio.js';
 
 const KEY = 'honk-empire-v1';
@@ -9,6 +9,8 @@ const $ = s => document.querySelector(s);
 const ALL_UPG = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...buildingUpgrades().map(u => ({ ...u, kind: 'b' })), ...GLOBAL_UPGRADES.map(u => ({ ...u, kind: 'g' }))];
 const UPG = Object.fromEntries(ALL_UPG.map(u => [u.id, u]));
 const lvl = id => S.perks[id] || 0;
+const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
+const rank = id => S.ach.size >= RANK_AT[id];
 
 const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
@@ -58,7 +60,7 @@ const clickBuff = () => liveBuffs().reduce((m, b) => m * (b.click || 1), 1);
 const boomOf = i => liveBuffs().reduce((m, b) => m * (b.bi === i ? b.m : 1), 1);
 function addBuff(b) { buffs = buffs.filter(x => x.id !== b.id || (x.bi !== undefined && x.bi !== b.bi)); buffs.push(b); }
 function globalMult() {
-  let m = eggMult() * trophyMult() * crownMultOf(S.crowns) * (1 + 0.1 * lvl('bless')) * (1 + 0.03 * lvl('omen'));
+  let m = eggMult() * trophyMult() * crownMultOf(S.crowns) * (1 + 0.1 * lvl('bless')) * (1 + 0.03 * lvl('omen')) * (rank('legend') ? 1.25 : 1) * (rank('eternal') ? 1.5 : 1);
   for (const id of S.upg) if (UPG[id].kind === 'g') m *= UPG[id].mult;
   return m;
 }
@@ -123,10 +125,24 @@ function refreshUpgrades() {
   document.querySelectorAll('.urow').forEach(el => el.classList.toggle('can', S.honks >= UPG[el.dataset.id].cost));
 }
 function buyUpg(id) { const u = UPG[id]; if (S.honks < u.cost) { A.nope(); return; } S.honks -= u.cost; S.upg.add(id); A.buy(); upgKey = ''; refresh(true); }
+const pct = a => Math.min(1, Math.max(0, a.get(S) / a.goal));
+const bar = p => `<span class="pbar"><i style="width:${(100 * p).toFixed(1)}%"></i></span>`;
+const trophyRow = a => { const got = S.ach.has(a.id); return `<div class="arow ${got ? 'got' : ''}"><span class="bi">${got ? a.icon : '🔒'}</span><span class="bt"><b>${a.name}</b><small>${a.desc}</small>${got || a.goal <= 1 ? '' : bar(pct(a))}</span></div>`; };
+let closeAt = 0;
 function refreshAch() {
-  const key = S.ach.size + '|' + lvl('trophy'); if (key === achKey) return; achKey = key;
-  $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +${trophyPct()}% honks (now +${+(S.ach.size * trophyPct()).toFixed(1)}%)</p>` +
-    ACHIEVEMENTS.map(a => `<div class="arow ${S.ach.has(a.id) ? 'got' : ''}"><span class="bi">${S.ach.has(a.id) ? a.icon : '🔒'}</span><span class="bt"><b>${a.name}</b><small>${a.desc}</small></span></div>`).join('');
+  const key = S.ach.size + '|' + lvl('trophy');
+  if (key !== achKey) {
+    achKey = key; closeAt = 0;
+    const next = RANKS.find(r => S.ach.size < r.n);
+    $('#alist').innerHTML = `<p class="fine"><b>${S.ach.size}/${ACHIEVEMENTS.length}</b> trophies · each gives +${trophyPct()}% honks (now +${+(S.ach.size * trophyPct()).toFixed(1)}%)</p>
+      <div class="ranks"><h3>Trophy ranks <small>${next ? `${next.n - S.ach.size} more for ${next.name}` : 'All earned!'}</small></h3>${next ? bar(S.ach.size / next.n) : ''}` +
+      RANKS.map(r => `<div class="rank ${S.ach.size >= r.n ? 'got' : ''}"><span>${r.icon}</span><div><b>${r.name}</b><small>${r.reward}</small></div><em>${S.ach.size >= r.n ? '✓' : r.n}</em></div>`).join('') +
+      `</div><h3 class="ah">Almost there</h3><div id="aclose"></div><h3 class="ah">All trophies</h3>` + ACHIEVEMENTS.map(trophyRow).join('');
+  }
+  if (tab === 'ach' && Date.now() - closeAt > 1000) {
+    closeAt = Date.now();
+    $('#aclose').innerHTML = ACHIEVEMENTS.filter(a => !S.ach.has(a.id) && a.goal > 1).sort((x, y) => pct(y) - pct(x)).slice(0, 3).map(trophyRow).join('');
+  }
 }
 // Plain-words status under the Rebirth button: how far the next egg is, or why the payout is what it is.
 function rebirthNote(g) {
@@ -193,7 +209,7 @@ function refreshHud() {
   if (n < saleUntil) act.push(`🏷️ Bread Sale -20% · ${Math.ceil((saleUntil - n) / 1000)}s`);
   bf.hidden = !act.length; if (act.length) bf.innerHTML = act.join('<br>');
 }
-function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); }
+function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); refreshGoal(); }
 function refreshHat() {
   const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join('') + S.crowns; if (h.dataset.k === key) return; h.dataset.k = key;
   h.innerHTML = (S.crowns ? `<ellipse cx="160" cy="${S.upg.has('g1') || S.upg.has('g5') ? -4 : 10}" rx="34" ry="8" fill="none" stroke="#ffe27a" stroke-width="4" opacity=".9"><animate attributeName="opacity" values=".6;1;.6" dur="2s" repeatCount="indefinite"/></ellipse>` : '') + (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
@@ -202,9 +218,48 @@ function refreshHat() {
     (S.upg.has('g5') ? '<path d="M138 14l8-18 12 12 10-16 10 16 12-12 8 18z" fill="#ffc933" stroke="#ff9b00" stroke-width="2" transform="translate(-2 4)"/>' : '');
 }
 
+// ---------- visible progress ----------
+// The closest of: next building to unlock, next egg, next trophy rank.
+function nextGoal() {
+  const list = [];
+  const i = BUILDINGS.findIndex((b, k) => !S.b[k] && S.lifetime < b.base * 0.6);
+  if (i >= 0) list.push({ p: S.lifetime / (BUILDINGS[i].base * 0.6), t: i < 2 || S.b[i - 1] ? `New building at ${fmt(BUILDINGS[i].base * 0.6)} honks` : 'Next building unlock' });
+  const need = BAL.EGG_RUN0 / Math.pow(1 + 0.1 * lvl('lucky'), 2);
+  if (eggGain() < 1 && S.run >= need / 50 && S.run < need) list.push({ p: S.run / need, t: `${S.rebirths ? 'Next' : 'First'} Golden Egg` });
+  const r = RANKS.find(x => S.ach.size < x.n);
+  if (r) list.push({ p: S.ach.size / r.n, t: `${r.name} rank: ${S.ach.size}/${r.n} trophies` });
+  return list.filter(x => x.p < 1).sort((a, b) => b.p - a.p)[0];
+}
+function refreshGoal() {
+  const g = S.clicks >= 3 && nextGoal(), el = $('#goal');
+  el.hidden = !g; $('#hint').hidden = S.clicks >= 3;
+  if (g) { el.firstElementChild.textContent = g.t; el.querySelector('i').style.width = (100 * g.p).toFixed(1) + '%'; }
+  const eg = eggGain(), rb = $('#rbadge'); rb.hidden = !eg; rb.textContent = eg;
+}
+const WORDS = ['', 'Thousand', 'Million', 'Billion', 'Trillion', 'Quadrillion', 'Quintillion', 'Sextillion', 'Septillion', 'Octillion', 'Nonillion', 'Decillion'];
+const tierOf = n => (n >= 1000 ? Math.floor(Math.log10(n) / 3 + 1e-9) : 0);
+// A big moment the first time total honks reach each new word.
+function checkMilestone() {
+  const t = tierOf(S.lifetime); if (t <= (S.seen || 0)) return; S.seen = t;
+  banner(`1 ${WORDS[t] || fmt(Math.pow(1000, t))} honks!`);
+}
+function banner(text) {
+  const el = $('#banner'); el.textContent = text; el.hidden = false; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  clearTimeout(banner.t); banner.t = setTimeout(() => { el.hidden = true; }, 2600);
+  const r = $('#stage').getBoundingClientRect(); for (const k of [0.2, 0.5, 0.8]) burst(r.left + r.width * k, r.top + r.height * 0.3, 30, 1.3); A.golden();
+}
+
 // ---------- achievements / toasts ----------
 function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; const box = $('#toasts'); box.append(t); while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3100); }
-function checkAch() { for (const a of ACHIEVEMENTS) if (!S.ach.has(a.id) && a.test(S)) { S.ach.add(a.id); A.ach(); toast(`<span>${a.icon}</span><div><b>${a.name}</b><small>${a.desc}</small></div>`); } }
+function checkAch() {
+  const before = S.ach.size, got = ACHIEVEMENTS.filter(a => !S.ach.has(a.id) && a.test(S));
+  if (!got.length) return;
+  got.forEach(a => S.ach.add(a.id)); A.ach();
+  // after an update or a long absence many can arrive at once: one summary instead of a flood
+  if (got.length > 4) toast(`<span>🏆</span><div><b>${got.length} trophies earned</b><small>See the Trophies tab</small></div>`, 'gold');
+  else got.forEach(a => toast(`<span>${a.icon}</span><div><b>${a.name}</b><small>${a.desc}</small></div>`));
+  for (const r of RANKS) if (before < r.n && S.ach.size >= r.n) { banner(`${r.name} rank!`); toast(`<span>${r.icon}</span><div><b>${r.name}</b><small>${r.reward}</small></div>`, 'gold'); }
+}
 
 // ---------- clicking / fx ----------
 const cv = $('#fx'), cx = cv.getContext('2d'); let W = 0, H = 0, parts = [];
@@ -265,7 +320,7 @@ function eventTick() {
 }
 function goldTick() {
   const n = Date.now();
-  if (gold.hidden && n >= goldAt) { const st = $('#stage').getBoundingClientRect(); gold.style.left = (st.left + 20 + Math.random() * (st.width - 100)) + 'px'; gold.style.top = (st.top + 90 + Math.random() * (st.height - 220)) + 'px'; gold.hidden = false; goldGone = n + 13000; }
+  if (gold.hidden && n >= goldAt) { const st = $('#stage').getBoundingClientRect(); gold.style.left = (st.left + 20 + Math.random() * (st.width - 100)) + 'px'; gold.style.top = (st.top + 90 + Math.random() * (st.height - 220)) + 'px'; gold.hidden = false; goldGone = n + 13000 + (rank('waddler') ? 5000 : 0); }
   else if (!gold.hidden && n > goldGone) { gold.hidden = true; goldAt = n + (45000 + Math.random() * 60000) * (1 - 0.3 * lvl('gold')); }
 }
 gold.addEventListener('pointerdown', e => {
@@ -301,14 +356,30 @@ $('#mok').onclick = () => { $('#modal').hidden = true; };
 
 // ---------- boot / loop ----------
 let offlineMsg = '';
-if (load()) {
-  const cap = (8 + 4 * lvl('off')) * 3600, rate = 0.5 + 0.25 * lvl('off'); const away = Math.max(0, Math.min((Date.now() - S.last) / 1000, cap));
-  if (away > 60 && baseCps() > 0) {
-    const raw = Date.now() - S.last, per = baseCps(), g = per * away * rate; earn(g); S.runT += away; S.offlineEarned += g; S.offlineTrips++;
-    offlineMsg = `<h2>Welcome back!</h2><p>You were away for <b>${fmtTime(raw / 1000)}</b>${raw / 1000 > cap ? ` — your geese only work up to <b>${cap / 3600}h</b> without you` : ''}.</p>
-      <div class="ostats"><div><small>Production</small><b>${fmt(per)}/sec</b></div><div><small>Offline speed</small><b>${Math.round(rate * 100)}%</b></div><div><small>Counted time</small><b>${fmtTime(away)}</b></div></div>
-      <p class="big2">+${fmt(g)} honks</p><p class="fine">That is ${S.honks > 0 ? Math.round(100 * g / S.honks) : 100}% of your total honks. Egg Shop perks (Night Shift) raise offline speed and the time cap.</p>`; }
+const offCap = () => (8 + 4 * lvl('off') + (rank('fledgling') ? 2 : 0)) * 3600;
+const offRate = () => 0.5 + 0.25 * lvl('off') + (rank('laureate') ? 0.15 : 0);
+// Credit the time since the last save and describe it.
+function welcomeBack() {
+  const raw = (Date.now() - S.last) / 1000, cap = offCap(), rate = offRate(), away = Math.max(0, Math.min(raw, cap));
+  if (!(away > 60 && baseCps() > 0)) return '';
+  const per = baseCps(), g = per * away * rate; earn(g); S.runT += away; S.offlineEarned += g; S.offlineTrips++;
+  const ups = visibleUpgrades().filter(u => u.cost <= S.honks).length, eg = eggGain();
+  const ready = [ups ? `⬆️ <b>${ups}</b> upgrade${ups > 1 ? 's' : ''} you can buy` : '', eg ? `🥚 Rebirth for <b>${eg}</b> Golden Egg${eg > 1 ? 's' : ''}` : ''].filter(Boolean);
+  return `<h2>Welcome back!</h2><p>You were away for <b>${fmtTime(raw)}</b>. Your geese kept honking.</p>
+    <p class="big2">+${fmt(g)} honks</p>
+    <div class="ostats"><div><small>Production</small><b>${fmt(per)}/sec</b></div><div><small>Offline speed</small><b>${Math.round(rate * 100)}%</b></div><div><small>Counted time</small><b>${fmtTime(away)}</b></div></div>
+    <span class="pbar"><i style="width:${(100 * away / cap).toFixed(1)}%"></i></span><p class="fine">${raw > cap ? `The ${cap / 3600}h nest was full, so anything after that was not counted.` : `The nest holds up to ${cap / 3600}h.`} Night Shift and trophy ranks make it bigger.</p>
+    ${ready.length ? `<div class="ready">${ready.map(t => `<div>${t}</div>`).join('')}</div>` : ''}`;
 }
+if (load()) { if (S.seen === undefined) S.seen = tierOf(S.lifetime); offlineMsg = welcomeBack(); }
+// A tab left in the background (or a sleeping phone) also gets the welcome-back screen.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || stale) return;
+  const long = Date.now() - hiddenAt > 300000; S.last = hiddenAt; hiddenAt = 0; prev = performance.now();
+  const msg = welcomeBack(); if (msg && long) { $('#mtxt').innerHTML = msg; $('#modal').hidden = false; } save();
+});
 sfx.checked = S.settings.sfx; mus.checked = S.settings.mus; vol.value = S.settings.vol; A.config(S.settings);
 if (migrated) offlineMsg = `<h2>Balance update</h2><p>${migrated}</p><p class="fine">Eggs now give smaller bonuses, rebirths are capped, and there is a lot more to spend them on. Thanks for playing!</p>` + (offlineMsg || '');
 if (offlineMsg) { $('#mtxt').innerHTML = offlineMsg; $('#modal').hidden = false; }
@@ -317,12 +388,13 @@ let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
   const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); S.play += dt; S.runT += dt;
-  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); } }
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); checkMilestone(); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-setInterval(save, 5000);
+setInterval(() => { if (!document.hidden) save(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+// (the autosave below skips hidden tabs so the time away is still counted if the page is discarded)
 addEventListener('pagehide', save);
 window.__honk = { get S() { return S; }, forceEvent() { nextEvent = 0; }, forceGold() { goldAt = 0; }, addBuff, get buffs() { return liveBuffs(); }, buy, buyUpg, visibleUpgrades, setQty, earn, save, refresh, cps, clickPower, eggGain };
 

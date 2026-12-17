@@ -15,6 +15,10 @@ export const BUILDINGS = [
   { id: 'sing', name: 'Honk Singularity', icon: '🕳️', base: 1.4e13, cps: 7.5e+10, desc: 'Everything eventually honks.' },
   { id: 'multi', name: 'Honk Multiverse', icon: '🪐', base: 2.1e14, cps: 3.8e11, desc: 'Every universe has a goose. Every goose honks.' },
   { id: 'great', name: 'The Great Goose', icon: '🦢', base: 3.3e15, cps: 6e12, desc: 'The first goose. The last honk.' },
+  { id: 'nursery', name: 'Nebula Nursery', icon: '🌌', base: 6e16, cps: 8e13, desc: 'Goslings hatched out of star dust.' },
+  { id: 'sun', name: 'Honk Sun', icon: '☀️', base: 1.2e18, cps: 1.2e15, desc: 'It rises every morning and honks about it.' },
+  { id: 'dream', name: 'Dream Pond', icon: '🫧', base: 3e19, cps: 2e16, desc: 'Sleeping geese honk the loudest.' },
+  { id: 'cosmic', name: 'The Cosmic Egg', icon: '🥚', base: 8e20, cps: 3.5e17, desc: 'Something inside is warming up its voice.' },
 ];
 export const GROWTH = 1.13;
 export const growthOf = l => GROWTH - 0.003 * l;
@@ -50,7 +54,7 @@ export const CLICK_UPGRADES = [
   { id: 'c7', name: 'Beak of the Gods', cost: 5e13, mult: 3, desc: 'Mortals cover their ears. Triples your clicks.', icon: '🔱' },
   { id: 'p4', name: 'Honk Echo IV', cost: 5e13, pct: 0.1, desc: 'Each click gives +10% more of your honks/sec.', icon: '🔁' },
 ];
-export const plural = n => n === 'The Great Goose' ? 'Great Geese' : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
+export const plural = n => n === 'The Great Goose' ? 'Great Geese' : n === 'The Cosmic Egg' ? 'Cosmic Eggs' : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
 export const TIERS = [
   { n: 1, c: 10, name: 'Polished', does: p => `A fresh shine: ${p} make x2 honks.` },
   { n: 10, c: 100, name: 'Turbo', does: p => `Twice as fast: ${p} make x2 again.` },
@@ -80,39 +84,54 @@ export function buildingUpgrades() {
 export const ACHIEVEMENTS = (() => {
   const a = [];
   const pl = plural;
-  [1, 100, 1000, 10000, 100000, 1e6].forEach(n => a.push({ id: `clk${n}`, name: n === 1 ? 'First Honk' : `${n.toLocaleString()} Honks Clicked`, desc: `Click the goose ${n.toLocaleString()} time${n > 1 ? 's' : ''}.`, test: s => s.clicks >= n, icon: '👆' }));
-  [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e21].forEach((n, i) => a.push({ id: `tot${i}`, name: ['Honk Rookie', 'Honkionaire', 'Honkillionaire', 'Trillion-Honk Club', 'Quadrillion Quacker', 'Honk Overload', 'Honk Infinity-ish'][i], desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '💰' }));
+  // every trophy is "some number reaches a goal", so locked ones can show how far along you are
+  const add = (id, name, desc, icon, get, goal) => a.push({ id, name, desc, icon, goal, get, test: s => get(s) >= goal });
+  const owned = s => s.b.reduce((x, y) => x + y, 0);
+  [1, 100, 1000, 10000, 100000, 1e6].forEach(n => add(`clk${n}`, n === 1 ? 'First Honk' : `${n.toLocaleString()} Honks Clicked`, `Click the goose ${n.toLocaleString()} time${n > 1 ? 's' : ''}.`, '👆', s => s.clicks, n));
+  [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e21].forEach((n, i) => add(`tot${i}`, ['Honk Rookie', 'Honkionaire', 'Honkillionaire', 'Trillion-Honk Club', 'Quadrillion Quacker', 'Honk Overload', 'Honk Infinity-ish'][i], `Earn ${fmt(n)} honks in total.`, '💰', s => s.lifetime, n));
   BUILDINGS.forEach((b, i) => {
-    [1, 25, 50, 100].forEach(n => a.push({ id: `own${i}_${n}`, name: n === 1 ? `Hello, ${b.name}` : `${n} ${pl(b.name)}`, desc: `Own ${n} ${n > 1 ? pl(b.name) : b.name}.`, test: s => s.b[i] >= n, icon: b.icon }));
+    [1, 25, 50, 100].forEach(n => add(`own${i}_${n}`, n === 1 ? `Hello, ${b.name}` : `${n} ${pl(b.name)}`, `Own ${n} ${n > 1 ? pl(b.name) : b.name}.`, b.icon, s => s.b[i], n));
   });
-  a.push({ id: 'gold1', name: 'Shiny!', desc: 'Catch a Golden Goose.', test: s => s.golds >= 1, icon: '✨' });
-  a.push({ id: 'gold10', name: 'Goose Whisperer', desc: 'Catch 10 Golden Geese.', test: s => s.golds >= 10, icon: '🌟' });
-  a.push({ id: 'reb1', name: 'Reborn!', desc: 'Rebirth for the first time.', test: s => s.rebirths >= 1, icon: '🥚' });
-  a.push({ id: 'reb5', name: 'Egg Collector', desc: 'Rebirth 5 times.', test: s => s.rebirths >= 5, icon: '🏆' });
-  [1, 10, 25, 100].forEach(n => a.push({ id: `rebn${n}`, name: n === 1 ? 'Egg Hunter' : `${n} Rebirths`, desc: n === 1 ? 'Rebirth once.' : `Rebirth ${n} times.`, test: s => s.rebirths >= n, icon: '🥚' }));
-  [10, 100, 1000].forEach(n => a.push({ id: `eggs${n}`, name: `${n} Golden Eggs`, desc: `Own ${n} Golden Eggs.`, test: s => s.eggs >= n, icon: '🌅' }));
-  [1e3, 1e6, 1e9, 1e12].forEach(n => a.push({ id: `cps${n}`, name: `${fmt(n)} per second`, desc: `Reach ${fmt(n)} honks per second.`, test: s => s.peakCps >= n, icon: '📈' }));
-  [50, 100].forEach(n => a.push({ id: `upg${n}`, name: `${n} Upgrades`, desc: `Own ${n} upgrades at once.`, test: s => s.upg.size >= n, icon: '🧰' }));
-  [25, 100].forEach(n => a.push({ id: `gold${n}`, name: n === 25 ? 'Golden Gatherer' : 'Goose Tycoon', desc: `Catch ${n} Golden Geese.`, test: s => s.golds >= n, icon: '🌟' }));
-  [1e4, 1e6].forEach(n => a.push({ id: `pwr${n}`, name: `${fmt(n)} per click`, desc: `Make a single click worth ${fmt(n)} honks.`, test: s => s.peakClick >= n, icon: '💥' }));
-  [1, 10, 25].forEach(n => a.push({ id: `ev${n}`, name: n === 1 ? 'Surprise!' : `${n} Surprises`, desc: `See ${n} random event${n > 1 ? 's' : ''} (Parade, Bread Truck, Sale).`, test: s => s.events >= n, icon: '🎉' }));
-  [3600, 36000, 180000].forEach((n, i) => a.push({ id: `play${n}`, name: ['One Hour of Honk', 'Ten Hours of Honk', 'Honk Veteran'][i], desc: `Play for ${n / 3600} hours.`, test: s => s.play >= n, icon: '⏱️' }));
-  a.push({ id: 'away1', name: 'Honking in Your Sleep', desc: 'Earn honks while you are away.', test: s => s.offlineTrips >= 1, icon: '😴' });
-  a.push({ id: 'away2', name: 'Night Owl', desc: 'Earn honks while away 10 times.', test: s => s.offlineTrips >= 10, icon: '🦉' });
-  [100, 500, 1000].forEach(n => a.push({ id: `bld${n}`, name: `${n} Buildings`, desc: `Own ${n} buildings at once.`, test: s => s.b.reduce((x, y) => x + y, 0) >= n, icon: '🏘️' }));
-  a.push({ id: 'allb', name: 'One of Everything', desc: 'Own at least one of every building.', test: s => s.b.every(x => x > 0), icon: '🧩' });
-  [1, 3, 10].forEach(n => a.push({ id: `asc${n}`, name: n === 1 ? 'Ascended' : `${n} Crowns`, desc: n === 1 ? 'Ascend for the first time.' : `Own ${n} Celestial Crowns.`, test: s => s.crowns >= n, icon: '👑' }));
-  [1e24, 1e30].forEach(n => a.push({ id: `tot${n}`, name: `${fmt(n)} Honks`, desc: `Earn ${fmt(n)} honks in total.`, test: s => s.lifetime >= n, icon: '🌌' }));
-  [1e15, 1e18].forEach(n => a.push({ id: `cpsx${n}`, name: `${fmt(n)} per second`, desc: `Reach ${fmt(n)} honks per second.`, test: s => s.peakCps >= n, icon: '🚀' }));
-  [[25,'Warm-Up'],[50,'On a Roll'],[100,'Honk Storm'],[200,'Unstoppable']].forEach(([n, nm]) => a.push({ id: `combo${n}`, name: nm, desc: `Reach a ${n}-click combo.`, test: s => (s.bestCombo || 0) >= n, icon: '🔥' }));
-  [250, 500].forEach(n => a.push({ id: `clk${n}k`, name: `${n}K Clicks`, desc: `Click ${n},000 times.`, test: s => s.clicks >= n * 1000, icon: '🖱️' }));
-  [300, 2000].forEach(n => a.push({ id: `eggz${n}`, name: `${n} Golden Eggs`, desc: `Own ${n} Golden Eggs at once.`, test: s => s.eggs >= n, icon: '🥇' }));
-  a.push({ id: 'allperk', name: 'Fully Stocked', desc: 'Max out every Egg Shop perk.', test: s => PERKS.every(p => (s.perks[p.id] || 0) >= p.costs.length), icon: '🏅' });
-  a.push({ id: 'twelve', name: 'Tycoon Tier', desc: 'Own The Great Goose.', test: s => s.b[13] > 0, icon: '🦢' });
-  a.push({ id: 'perk1', name: 'Shopper', desc: 'Buy an Egg Shop perk.', test: s => Object.values(s.perks).some(v => v > 0), icon: '🛒' });
-  a.push({ id: 'upg20', name: 'Upgrade Addict', desc: 'Buy 20 upgrades.', test: s => s.upg.size >= 20, icon: '🛒' });
+  add('gold1', 'Shiny!', 'Catch a Golden Goose.', '✨', s => s.golds, 1);
+  add('gold10', 'Goose Whisperer', 'Catch 10 Golden Geese.', '🌟', s => s.golds, 10);
+  add('reb1', 'Reborn!', 'Rebirth for the first time.', '🥚', s => s.rebirths, 1);
+  add('reb5', 'Egg Collector', 'Rebirth 5 times.', '🏆', s => s.rebirths, 5);
+  [1, 10, 25, 100].forEach(n => add(`rebn${n}`, n === 1 ? 'Egg Hunter' : `${n} Rebirths`, n === 1 ? 'Rebirth once.' : `Rebirth ${n} times.`, '🥚', s => s.rebirths, n));
+  [10, 100, 1000].forEach(n => add(`eggs${n}`, `${n} Golden Eggs`, `Own ${n} Golden Eggs.`, '🌅', s => s.eggs, n));
+  [1e3, 1e6, 1e9, 1e12].forEach(n => add(`cps${n}`, `${fmt(n)} per second`, `Reach ${fmt(n)} honks per second.`, '📈', s => s.peakCps, n));
+  [50, 100].forEach(n => add(`upg${n}`, `${n} Upgrades`, `Own ${n} upgrades at once.`, '🧰', s => s.upg.size, n));
+  [25, 100].forEach(n => add(`gold${n}`, n === 25 ? 'Golden Gatherer' : 'Goose Tycoon', `Catch ${n} Golden Geese.`, '🌟', s => s.golds, n));
+  [1e4, 1e6].forEach(n => add(`pwr${n}`, `${fmt(n)} per click`, `Make a single click worth ${fmt(n)} honks.`, '💥', s => s.peakClick, n));
+  [1, 10, 25].forEach(n => add(`ev${n}`, n === 1 ? 'Surprise!' : `${n} Surprises`, `See ${n} random event${n > 1 ? 's' : ''} (Parade, Bread Truck, Sale).`, '🎉', s => s.events, n));
+  [3600, 36000, 180000].forEach((n, i) => add(`play${n}`, ['One Hour of Honk', 'Ten Hours of Honk', 'Honk Veteran'][i], `Play for ${n / 3600} hours.`, '⏱️', s => s.play, n));
+  add('away1', 'Honking in Your Sleep', 'Earn honks while you are away.', '😴', s => s.offlineTrips, 1);
+  add('away2', 'Night Owl', 'Earn honks while away 10 times.', '🦉', s => s.offlineTrips, 10);
+  [100, 500, 1000, 1500].forEach(n => add(`bld${n}`, `${n} Buildings`, `Own ${n} buildings at once.`, '🏘️', owned, n));
+  add('allb', 'One of Everything', 'Own at least one of every building.', '🧩', s => s.b.filter(x => x > 0).length, BUILDINGS.length);
+  [1, 3, 10, 25].forEach(n => add(`asc${n}`, n === 1 ? 'Ascended' : `${n} Crowns`, n === 1 ? 'Ascend for the first time.' : `Own ${n} Celestial Crowns.`, '👑', s => s.crowns, n));
+  [1e24, 1e30].forEach(n => add(`tot${n}`, `${fmt(n)} Honks`, `Earn ${fmt(n)} honks in total.`, '🌌', s => s.lifetime, n));
+  [1e15, 1e18].forEach(n => add(`cpsx${n}`, `${fmt(n)} per second`, `Reach ${fmt(n)} honks per second.`, '🚀', s => s.peakCps, n));
+  [[25, 'Warm-Up'], [50, 'On a Roll'], [100, 'Honk Storm'], [200, 'Unstoppable']].forEach(([n, nm]) => add(`combo${n}`, nm, `Reach a ${n}-click combo.`, '🔥', s => s.bestCombo || 0, n));
+  [250, 500].forEach(n => add(`clk${n}k`, `${n}K Clicks`, `Click ${n},000 times.`, '🖱️', s => s.clicks, n * 1000));
+  [300, 2000].forEach(n => add(`eggz${n}`, `${n} Golden Eggs`, `Own ${n} Golden Eggs at once.`, '🥇', s => s.eggs, n));
+  add('allperk', 'Fully Stocked', 'Max out every Egg Shop perk.', '🏅', s => PERKS.filter(p => (s.perks[p.id] || 0) >= p.costs.length).length, PERKS.length);
+  add('twelve', 'Tycoon Tier', 'Own The Great Goose.', '🦢', s => s.b[13], 1);
+  add('cosmic1', 'What Came First?', 'Own The Cosmic Egg.', '🥚', s => s.b[17], 1);
+  add('perk1', 'Shopper', 'Buy an Egg Shop perk.', '🛒', s => Object.values(s.perks).filter(v => v > 0).length, 1);
+  add('upg20', 'Upgrade Addict', 'Buy 20 upgrades.', '🛒', s => s.upg.size, 20);
   return a;
 })();
+
+// Trophy ranks: collect enough trophies and the reward is yours for good (rebirth and ascension keep it).
+export const RANKS = [
+  { id: 'fledgling', n: 10, name: 'Fledgling', icon: '🐣', reward: 'Geese work 2h longer while you are away.' },
+  { id: 'waddler', n: 25, name: 'Waddler', icon: '🐥', reward: 'Golden Geese wait 5 seconds longer for you.' },
+  { id: 'leader', n: 50, name: 'Flock Leader', icon: '🪶', reward: 'New skin: Aurora. Challenge prizes +50%.' },
+  { id: 'baron', n: 75, name: 'Pond Baron', icon: '🎖️', reward: 'Migrations fly 15% faster.' },
+  { id: 'laureate', n: 100, name: 'Honk Laureate', icon: '📜', reward: '+15% speed while you are away.' },
+  { id: 'legend', n: 130, name: 'Goose Legend', icon: '🏵️', reward: 'All honks x1.25. New skin: Legend.' },
+  { id: 'eternal', n: 145, name: 'Eternal Goose', icon: '💫', reward: 'All honks x1.5.' },
+];
 
 export const SKINS = [
   { id: 'classic', name: 'Classic', c: ['#ffffff', '#e9e4f2', '#b7a9d2'], need: 'Always available', test: () => true },
@@ -123,4 +142,6 @@ export const SKINS = [
   { id: 'ocean', name: 'Ocean', c: ['#e6faff', '#7fd4ee', '#2a86b8'], need: 'Rebirth 3 times', test: s => s.rebirths >= 3 },
   { id: 'ember', name: 'Ember', c: ['#fff1d6', '#ff8a4c', '#b3260f'], need: 'Reach 1M honks per second', test: s => s.peakCps >= 1e6 },
   { id: 'crown', name: 'Celestial', c: ['#ffffff', '#ffe58a', '#c78bff'], need: 'Ascend once', test: s => s.crowns > 0 || s.ascensions > 0 },
+  { id: 'aurora', name: 'Aurora', c: ['#eafff4', '#7ff0c8', '#7a5bd8'], need: 'Collect 50 trophies', test: s => s.ach.size >= 50 },
+  { id: 'legend', name: 'Legend', c: ['#fff7d6', '#ffc933', '#8a4b00'], need: 'Collect 130 trophies', test: s => s.ach.size >= 130 },
 ];

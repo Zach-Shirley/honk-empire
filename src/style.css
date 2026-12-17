@@ -133,3 +133,16 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 @media (max-height:760px){#yard{max-height:98px}}
 @media (max-width:760px){#yard{max-height:80px}.yr{height:26px}}
 .cost:empty::before{content:none}
+
+/* progress bars, next goal, milestone banner, trophy ranks */
+.pbar{display:block;height:5px;border-radius:9px;background:#ffffff14;overflow:hidden;margin-top:4px}.pbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .2s}
+#goal{position:relative;z-index:2;width:min(70%,320px);text-align:center;font-size:.76rem;font-weight:700;color:var(--mut)}#goal[hidden],#hint[hidden]{display:none}
+@media (max-width:760px){#goal{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:46%;font-size:.66rem;white-space:nowrap}
+ #stage:has(#buff:not([hidden])) #goal,#stage:has(#combo:not([hidden])) #goal{visibility:hidden}}
+#banner{position:absolute;top:34%;left:0;right:0;z-index:6;pointer-events:none;text-align:center;font-weight:900;font-size:clamp(1.6rem,5vw,3rem);color:var(--gold);text-shadow:0 3px 0 #c01b52,0 0 28px #ff3d71;animation:banner 2.6s ease-out forwards}#banner[hidden]{display:none}
+@keyframes banner{0%{transform:scale(.3);opacity:0}12%{transform:scale(1.15);opacity:1}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+.ranks{background:var(--panel);border-radius:16px;padding:10px 12px;margin-bottom:12px}.ranks h3,.ah{margin:4px 2px 8px}.ranks h3 small{color:var(--gold);font-weight:600;margin-left:6px}
+.rank{display:flex;align-items:center;gap:10px;padding:6px 0;opacity:.55}.rank.got{opacity:1}.rank>span{font-size:1.4rem}.rank div{flex:1;min-width:0}.rank small{display:block;color:var(--mut);font-size:.75rem}.rank em{font-style:normal;color:var(--gold);font-weight:800}
+.ready{text-align:left;background:#0004;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:.9rem;line-height:1.7}
+.mbox{max-height:92dvh;overflow-y:auto}
+#tabs button b#rbadge{background:#fff}
