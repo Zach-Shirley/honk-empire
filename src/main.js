@@ -7,6 +7,7 @@ import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, trip
 import { CHALLENGES, OFFER_SECS, nextGap, prizeOf } from './challenge.js';
 import { scene } from './scenes.js';
 import { SOUVENIRS, SLOTS, souvenir, owns, cleanWear, layers, preview } from './souvenirs.js';
+import { CHAPTERS, advance, goalDone } from './chronicle.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -16,7 +17,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -201,7 +202,7 @@ function refreshStats() {
   const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Best click combo', S.bestCombo || 0], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
     ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', 'x' + eggMult().toFixed(2)], ['Trophy bonus', '+' + +(S.ach.size * trophyPct()).toFixed(1) + '%'],
-    ['Golden Geese caught', S.golds], ['Challenges won', S.chalWon], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
+    ['Chronicle chapters', `${S.story || 0}/${CHAPTERS.length}`], ['Golden Geese caught', S.golds], ['Challenges won', S.chalWon], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
     ['Time played', fmtTime(S.play)], ['Earned while away', fmt(S.offlineEarned) + ` (${S.offlineTrips} trip${S.offlineTrips === 1 ? '' : 's'})`]];
   $('#statbox').innerHTML = '<h3>Stats</h3>' + rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 }
@@ -215,7 +216,7 @@ function refreshHud() {
   if (n < saleUntil) act.push(`🏷️ Bread Sale -20% · ${Math.ceil((saleUntil - n) / 1000)}s`);
   bf.hidden = !act.length; if (act.length) bf.innerHTML = act.join('<br>');
 }
-function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); refreshGoal(); refreshMig(); }
+function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); refreshGoal(); refreshMig(); refreshStory(); }
 function refreshHat() {
   const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join('') + S.crowns + Object.values(S.wear).join();
   const has = id => S.upg.has(id) && !(id === 'g2' ? S.wear.face : S.wear.head); if (h.dataset.k === key) return; h.dataset.k = key;
@@ -360,6 +361,34 @@ function chalFrame(dt) {
   if (!chal) { if (S.clicks >= 60) chalGap -= dt; if (chalGap <= 0) offer(); return; }
   if (Date.now() >= chal.end) { endChal(false); return; }
   if (chal.on && chal.id === 'shower') { eggAcc += dt; if (eggAcc > 0.75) { eggAcc = 0; dropEgg(); } }
+}
+
+// ---------- the chronicle ----------
+function checkStory() {
+  const before = S.story || 0, now = advance(before, S);
+  if (now === before) return;
+  S.story = now; chronKey = '';
+  const c = CHAPTERS[now - 1];
+  if (now - before > 1) toast(`<span>📖</span><div><b>${now - before} chapters written</b><small>Read them in the Trophies tab</small></div>`, 'gold');
+  else { banner(`Chapter ${now} complete`); toast(`<span>📖</span><div><b>${c.title}</b><small>A new page is waiting in the Trophies tab</small></div>`, 'gold'); }
+}
+let chronKey = '', chronAt = 0;
+function refreshStory() {
+  const done = S.story || 0, unread = done - (S.storyRead || 0), badge = $('#cbadge');
+  if (tab === 'ach' && unread > 0) S.storyRead = done;
+  badge.hidden = tab === 'ach' || unread <= 0; badge.textContent = unread;
+  if (tab !== 'ach') return;
+  const c = CHAPTERS[done];
+  if (chronKey !== String(done)) {
+    chronKey = String(done); chronAt = 0;
+    $('#chron').innerHTML = `<h3>The Honk Chronicle <small>${done}/${CHAPTERS.length} chapters</small></h3>` +
+      (c ? `<p class="chap">Chapter ${done + 1} · ${c.title}</p><div id="cgoals"></div>` : '<p class="chap">The story is complete. Thank you for honking.</p>') +
+      CHAPTERS.slice(0, done).map((x, i) => `<details ${i === done - 1 ? 'open' : ''}><summary>${i + 1}. ${x.title}</summary><p>${x.page}</p></details>`).reverse().join('');
+  }
+  if (c && Date.now() - chronAt > 500) {
+    chronAt = Date.now();
+    $('#cgoals').innerHTML = c.goals.map(x => { const ok = goalDone(x, S), v = Math.min(x.get(S), x.goal); return `<div class="cg ${ok ? 'got' : ''}"><span>${ok ? '✓' : '○'}</span><div>${x.text}<em>${x.goal > 1 ? `${fmt(Math.floor(v))} / ${fmt(x.goal)}` : ''}</em>${bar(v / x.goal)}</div></div>`; }).join('');
+  }
 }
 
 // ---------- visible progress ----------
@@ -517,6 +546,7 @@ function welcomeBack() {
     ${ready.length ? `<div class="ready">${ready.map(t => `<div>${t}</div>`).join('')}</div>` : ''}`;
 }
 if (load()) { if (S.seen === undefined) S.seen = tierOf(S.lifetime); checkAch(); offlineMsg = welcomeBack(); }
+checkStory();
 // A tab left in the background (or a sleeping phone) also gets the welcome-back screen.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = hiddenAt || Date.now(); return; }
@@ -532,7 +562,7 @@ let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
   const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); chalFrame(dt); S.play += dt; S.runT += dt;
-  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); tickChalText(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); checkMilestone(); } }
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); tickChalText(); if (++slow % 4 === 0) { checkAch(); checkStory(); refreshAch(); refreshHat(); checkMilestone(); refreshStory(); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

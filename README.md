@@ -8,6 +8,7 @@ An original idle clicker with a long arc:
 - Two prestige layers: rebirth into Golden Eggs, then ascend into Celestial Crowns
 - **Migrations**: your flock flies to 12 places in real time and brings back permanent stars, and a postcard from each you can use as your backdrop
 - **Souvenirs**: a third star brings home something for the goose to wear
+- **The Honk Chronicle**: twelve chapters that walk the whole game, each with a page of story
 - **Timed challenges**, Golden Goose visits and random events
 - About 150 trophies with progress bars, and trophy ranks that give lasting rewards
 - Offline earnings with a welcome-back summary, unlockable goose skins, synthesized soundtrack
