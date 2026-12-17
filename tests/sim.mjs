@@ -1,6 +1,7 @@
 // Balance simulator: a greedy bot playing the prestige loop. Usage: node tests/sim.mjs [hours] [clicksPerSec]
 import { BUILDINGS, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, PERKS, growthOf, ACHIEVEMENTS, RANKS } from '../src/data.js';
 import { STOPS, MAX_STARS, freshMig, blocked, migMult, tripSecs, haulOf, starsTotal, visited } from '../src/migrate.js';
+import { prizeOf } from '../src/challenge.js';
 import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from '../src/balance.js';
 const HOURS = +process.argv[2] || 12, CPS_CLICK = +(process.argv[3] ?? 2);
 const ALL = [...CLICK_UPGRADES.map(u => ({ ...u, kind: 'click' })), ...buildingUpgrades().map(u => ({ ...u, kind: 'b' })), ...GLOBAL_UPGRADES.map(u => ({ ...u, kind: 'g' }))];
@@ -31,6 +32,8 @@ while (t < HOURS * 3600) {
   S.clicks += CPS_CLICK * dt; S.play = t; S.peakCps = Math.max(S.peakCps, c); S.peakClick = Math.max(S.peakClick, clickP());
   S.golds = Math.floor(t / 300); S.events = Math.floor(t / 225); S.chalWon = Math.floor(t / 900);
   if (t % 30 === 0) { for (const a of ACHIEVEMENTS) if (!S.ach.has(a.id) && a.test(S)) S.ach.add(a.id); RANKS.forEach(r => S.ach.size >= r.n && note('rank ' + r.name)); note(S.ach.size >= 100 && 'trophies100' || 'start'); }
+  // CHAL=1: win a timed challenge about every six minutes
+  if (process.env.CHAL && t % 360 === 0) { const g = prizeOf(cps(), clickP(), rank('leader'), +(process.env.PAY || 46)); S.honks += g; S.lifetime += g; S.run += g; }
   if (t % CHECK === 0) {
     for (const trip of S.mig.trips.filter(x => x.end <= t)) { const i = STOPS.findIndex(s => s.id === trip.id), s = STOPS[i]; const g = haulOf(cps(), s); S.honks += g; S.lifetime += g; S.run += g; S.mig.stars[s.id] = Math.min(MAX_STARS, (S.mig.stars[s.id] || 0) + 1); S.mig.trips.splice(S.mig.trips.indexOf(trip), 1); S.mig.flown++; if (S.mig.stars[s.id] === 1) note('place ' + visited(S.mig) + ' ' + s.name); [18, 36].forEach(n => starsTotal(S.mig) >= n && note('stars ' + n)); }
     // launch: a new place first, otherwise the longest one that still needs stars

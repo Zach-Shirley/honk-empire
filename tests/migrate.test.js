@@ -23,5 +23,14 @@ test('a second flock and a bounded permanent bonus', () => {
 test('broken saves are repaired', () => {
   assert.deepEqual(cleanMig(undefined), freshMig());
   const m = cleanMig({ stars: { reed: 99, nope: 2, mill: NaN }, trips: [{ id: 'nope', end: 1, total: 1 }, { id: 'reed', end: null }], flown: 'x' });
-  assert.deepEqual(m, { stars: { reed: 3 }, trips: [], flown: 0 });
+  assert.deepEqual(m, { stars: { reed: 3 }, trips: [], flown: 0, backdrop: '' });
+});
+
+test('every place has its own scenery and postcard note', async () => {
+  const { scene, SCENE_IDS } = await import('../src/scenes.js');
+  assert.deepEqual(SCENE_IDS, STOPS.map(s => s.id));
+  const art = STOPS.map(s => scene(s.id, 3).replace(/sky\d+/g, ''));
+  assert.equal(new Set(art).size, STOPS.length);
+  for (const a of art) assert.doesNotMatch(a, /undefined|NaN/);
+  for (const s of STOPS) assert.ok(s.card, s.id);
 });

@@ -3,8 +3,9 @@ import { fmt, fmtTime } from './format.js';
 import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from './balance.js';
 import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS, BEAK_MULT, AUTO_RATE, plural, RANKS } from './data.js';
 import * as A from './audio.js';
-import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, tripSecs, haulOf, blocked, starsTotal } from './migrate.js';
+import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, tripSecs, haulOf, blocked, starsTotal, visited } from './migrate.js';
 import { CHALLENGES, OFFER_SECS, nextGap, prizeOf } from './challenge.js';
+import { scene } from './scenes.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -92,7 +93,7 @@ const rows = BUILDINGS.map((b, i) => {
 function buy(i) {
   const k = buyCount(i), c = costOf(i, S.b[i], k);
   if (S.honks < c) { A.nope(); shake(rows[i]); return; }
-  S.honks -= c; S.b[i] += k; A.buy(i); progress('spree', k); refresh(true);
+  S.honks -= c; S.b[i] += k; A.buy(i); progress('spree', 1); refresh(true);
 }
 function shake(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 200); }
 const share = p => (p < 1 ? '<1' : p.toFixed(0));
@@ -234,10 +235,26 @@ function collect(id) {
   const stop = STOPS.find(s => s.id === id), had = S.mig.stars[id] || 0, g = haulOf(baseCps(), stop);
   S.mig.trips.splice(k, 1); S.mig.stars[id] = Math.min(MAX_STARS, had + 1); S.mig.flown++; earn(g);
   A.ascend(); burst(innerWidth / 2, innerHeight / 2, 90, 1.6); migKey = ''; checkAch(); save(); refresh(true);
+  if (!had) postcard(id, `+${fmt(g)} honks came home with them, and this.`);
   toast(`<span>${stop.icon}</span><div><b>Home from ${stop.name}: +${fmt(g)} honks</b><small>${had < MAX_STARS ? `New star! All honks +${Math.round(STAR_BONUS * 100)}% forever.` : 'Already three stars here.'}</small></div>`, 'gold');
 }
 let migKey = '', readyCount = 0;
+function postcard(id, lead = '') {
+  const s = STOPS.find(x => x.id === id), n = S.mig.stars[id] || 0; if (!s || !n) return;
+  const on = S.mig.backdrop === id;
+  $('#mtxt').innerHTML = `${lead ? `<p class="fine">${lead}</p>` : ''}<figure class="card-pic">${scene(id, n)}<figcaption><b>Greetings from ${s.name}</b><span>${'★'.repeat(n)}${'☆'.repeat(MAX_STARS - n)}</span></figcaption></figure><p class="note">“${s.card}”</p>
+    <button class="alt" id="bdbtn">${on ? 'Back to the night sky' : 'Use as my backdrop'}</button>`;
+  $('#modal').hidden = false; $('#mok').textContent = 'Close';
+  $('#bdbtn').onclick = () => { S.mig.backdrop = on ? '' : id; refreshBackdrop(); migKey = ''; save(); $('#modal').hidden = true; };
+}
+let bdKey = '';
+function refreshBackdrop() {
+  const id = S.mig.backdrop, key = id + (S.mig.stars[id] || 0); if (key === bdKey) return; bdKey = key;
+  $('#backdrop').innerHTML = id ? scene(id, S.mig.stars[id], 'xMidYMax slice') : '';
+  $('#stage').classList.toggle('scenic', !!id);
+}
 function refreshMig() {
+  refreshBackdrop();
   const unlocked = S.lifetime >= STOPS[0].need / 4 || S.mig.flown > 0 || S.mig.trips.length > 0;
   $('#migtab').hidden = !unlocked;
   if (!unlocked) return;
@@ -246,7 +263,7 @@ function refreshMig() {
   readyCount = ready;
   if (tab !== 'mig') return;
   const now = Date.now(), stars = starsTotal(S.mig);
-  const key = [stars, S.mig.trips.map(t => t.id + (t.end <= now)).join(), STOPS.map((s, i) => blocked(S.mig, i, S.lifetime)).join()].join('|');
+  const key = [stars, S.mig.backdrop, S.mig.trips.map(t => t.id + (t.end <= now)).join(), STOPS.map((s, i) => blocked(S.mig, i, S.lifetime)).join()].join('|');
   if (key !== migKey) {
     migKey = key;
     const trips = S.mig.trips.map(t => { const s = STOPS.find(x => x.id === t.id), done = t.end <= now; return `<div class="trip ${done ? 'done' : ''}"><span class="bi">${s.icon}</span><span class="bt"><b>${done ? 'Home from' : 'Flying to'} ${s.name}</b><small data-end="${t.end}"></small><span class="pbar"><i data-total="${t.total}" data-fill="${t.end}"></i></span></span>${done ? `<button class="go" data-c="${s.id}">Collect</button>` : ''}</div>`; }).join('');
@@ -255,6 +272,7 @@ function refreshMig() {
       <div class="stats"><div><small>Stars</small><b>${stars}/${STOPS.length * MAX_STARS}</b></div><div><small>Honk bonus</small><b>x${migMult(S.mig).toFixed(2)}</b></div><div><small>Flocks</small><b>${flocks(S.mig)}</b></div></div>
       <div class="path">${STOPS.map(s => `<i class="${S.mig.stars[s.id] ? 'been' : ''}" title="${s.name}">${S.mig.stars[s.id] ? s.icon : '·'}</i>`).join('')}</div></div>
       ${trips}${free > 0 && S.mig.trips.length ? `<p class="fine">${free} flock ready to fly.</p>` : ''}` +
+      (stars ? `<h3 class="ah">Postcards <small>${visited(S.mig)}/${STOPS.length}</small></h3><div class="album">${STOPS.map(s => S.mig.stars[s.id] ? `<button class="pc ${S.mig.backdrop === s.id ? 'on' : ''}" data-p="${s.id}" aria-label="Postcard from ${s.name}">${scene(s.id, S.mig.stars[s.id])}<span>${s.name}</span></button>` : '<i class="pc empty">?</i>').join('')}</div><h3 class="ah">Places</h3>` : '') +
       STOPS.map((s, i) => {
         const why = blocked(S.mig, i, S.lifetime), n = S.mig.stars[s.id] || 0, known = i === 0 || S.mig.stars[STOPS[i - 1].id] || n;
         if (!known) return i && (S.mig.stars[STOPS[i - 2]?.id] || i === 1) ? `<div class="stop unknown"><span class="bi">❔</span><span class="bt"><b>Somewhere past ${STOPS[i - 1].name}</b><small>Visit the place before it.</small></span></div>` : '';
@@ -265,14 +283,14 @@ function refreshMig() {
   document.querySelectorAll('#migbox [data-fill]').forEach(el => { el.style.width = Math.min(100, 100 * (1 - (+el.dataset.fill - now) / 1000 / +el.dataset.total)).toFixed(1) + '%'; });
   const c = baseCps(); document.querySelectorAll('#migbox [data-h]').forEach(el => { el.textContent = `Brings about ${fmt(haulOf(c, STOPS[+el.dataset.h]))} honks`; });
 }
-$('#migbox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) collect(b.dataset.c); else if (b.dataset.f !== undefined) fly(+b.dataset.f); });
+$('#migbox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) postcard(b.dataset.p); else if (b.dataset.c) collect(b.dataset.c); else if (b.dataset.f !== undefined) fly(+b.dataset.f); });
 
 // ---------- timed challenges ----------
 let chal = null, chalGap = nextGap(Math.random()), eggAcc = 0;
 const box = $('#chal');
 function offer(id) {
   // only offer what the player can actually do right now
-  const can = CHALLENGES.filter(c => c.id !== 'spree' || S.honks >= costOf(0, S.b[0], 10));
+  const can = CHALLENGES.filter(c => c.id !== 'spree' || S.honks >= costOf(0, S.b[0], 8 * +(qty === 'max' ? 1 : qty)));
   const c = can.find(x => x.id === id) || can[Math.floor(Math.random() * can.length)];
   chal = { ...c, on: false, have: 0, end: Date.now() + OFFER_SECS * 1000 };
   A.golden(); drawChal();
@@ -290,13 +308,13 @@ function drawChal() {
 }
 function tickChalText() {
   if (!chal) return; const left = Math.max(0, Math.ceil((chal.end - Date.now()) / 1000));
-  $('#chaltext').textContent = chal.on ? `${Math.min(chal.have, chal.goal)}/${chal.goal} · ${left}s` : `${chal.text} ${chal.secs}s · prize ${fmt(prizeOf(cps(), clickPower(), rank('leader')))}`;
+  $('#chaltext').textContent = chal.on ? `${Math.min(chal.have, chal.goal)}/${chal.goal} · ${left}s` : `${chal.text} ${chal.secs}s · prize ${fmt(prizeOf(cps(), clickPower(), rank('leader'), chal.pay))}`;
   $('#chalbar').style.width = (chal.on ? 100 * Math.min(1, chal.have / chal.goal) : 100 * left / OFFER_SECS) + '%';
 }
 function endChal(won) {
   const c = chal; chal = null; drawChal(); document.querySelectorAll('.falling').forEach(e => e.remove()); chalGap = nextGap(Math.random());
   if (!won) { if (c.on) toast(`<span>${c.icon}</span><div><b>So close!</b><small>${Math.min(c.have, c.goal)}/${c.goal}. Another one will come along.</small></div>`); return; }
-  const g = prizeOf(cps(), clickPower(), rank('leader')); earn(g); S.chalWon++; checkAch(); save(); banner(`${c.name} won!`);
+  const g = prizeOf(cps(), clickPower(), rank('leader'), c.pay); earn(g); S.chalWon++; checkAch(); save(); banner(`${c.name} won!`);
   toast(`<span>🏅</span><div><b>+${fmt(g)} honks</b><small>${c.name} complete</small></div>`, 'gold');
 }
 function progress(id, n, best) {
@@ -389,9 +407,9 @@ function drawParts(dt) {
 const goose = $('#goose'); let lastSnd = 0;
 function pop(x, y, txt, cls = '') { const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); document.body.append(el); setTimeout(() => el.remove(), 1000); }
 function comboMult() { return 1 + Math.min(1 + lvl('combo'), combo / 100); }
-function click(x, y) {
-  const t = performance.now(); combo = t - comboT < 650 ? combo + 1 : 1; comboT = t; if (combo > (S.bestCombo || 0)) S.bestCombo = combo;
-  const p = clickPower() * comboMult(); earn(p); S.clicks++; progress('rush', 1); progress('combo', combo, true);
+function click(x, y, held) {
+  const t = performance.now(); combo = t - comboT < 650 ? combo + 1 : 1; comboT = t; if (held && chal?.on && chal.id === 'combo') combo = 1; if (combo > (S.bestCombo || 0)) S.bestCombo = combo;
+  const p = clickPower() * comboMult(); earn(p); S.clicks++; if (!held) { progress('rush', 1); progress('combo', combo, true); }
   const cb = $('#combo'); cb.hidden = combo < 10; cb.textContent = `Combo ${combo} · x${comboMult().toFixed(2)}`;
   const now = performance.now(); if (now - lastSnd > 70) { A.honk(1 + Math.min(0.3, S.clicks % 7 * 0.04)); lastSnd = now; }
   burst(x, y, 9); pop(x, y - 10, '+' + fmt(p), p > 1e3 ? 'big' : '');
@@ -404,7 +422,7 @@ goose.addEventListener('keydown', e => e.preventDefault()); // handled globally
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea')) return;
   A.setup();
-  if ((e.code === 'Space' || e.code === 'Enter') && (!e.target.matches('button') || e.target === goose)) { e.preventDefault(); catchLowest(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3)); return; }
+  if ((e.code === 'Space' || e.code === 'Enter') && (!e.target.matches('button') || e.target === goose)) { e.preventDefault(); if (!e.repeat) catchLowest(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3), e.repeat); return; }
   if (e.code === 'KeyM') { const on = !(sfx.checked || mus.checked); sfx.checked = mus.checked = on; applySettings(); toast(`<span>${on ? '🔊' : '🔇'}</span><div><b>Sound ${on ? 'on' : 'off'}</b></div>`); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return; const d = /^Digit(\d)$/.exec(e.code); if (!d) return; const n = +d[1];
   if (e.shiftKey && n >= 1 && n <= 4) { setQty(['1', '10', '100', 'max'][n - 1]); return; }
@@ -454,7 +472,7 @@ function applySettings() { S.settings = { sfx: sfx.checked, mus: mus.checked, vo
 $('#exp').onclick = () => { save(); $('#savebox').value = btoa(localStorage.getItem(KEY)); $('#savebox').select(); };
 $('#imp').onclick = () => { try { if (load(atob($('#savebox').value.trim()))) { save(); upgKey = achKey = ''; applySkin(); skinKey = ''; refresh(true); toast('<span>📥</span><div><b>Save imported</b></div>'); } else throw 0; } catch { toast('<span>⚠️</span><div><b>That save code did not work</b></div>'); } };
 $('#wipe').onclick = () => { if (confirm('Wipe ALL progress, including Golden Eggs? This cannot be undone.')) { localStorage.removeItem(KEY); S = fresh(); applySkin(); skinKey = ''; perkKey = ''; buffs = []; saleUntil = 0; upgKey = achKey = ''; refresh(true); } };
-$('#mok').onclick = () => { $('#modal').hidden = true; };
+$('#mok').onclick = () => { $('#modal').hidden = true; $('#mok').textContent = 'Nice'; };
 
 // ---------- boot / loop ----------
 let offlineMsg = '';
