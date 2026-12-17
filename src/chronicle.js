@@ -24,13 +24,13 @@ export const CHAPTERS = [
     page: 'Feathers by the tonne, rockets by the dozen. The original goose was seen looking at the old bucket for a long while.' },
   { title: 'Crowned', goals: [g('Ascend once', s => s.ascensions, 1), g('Visit 6 places', places, 6), g('Hold 75 trophies', s => s.ach.size, 75)],
     page: 'The crown did not fit and the goose refused to take it off. A second flock was appointed to look for a better mirror.' },
-  { title: 'Things Brought Home', goals: [g('Keep 2 souvenirs', kept, 2), g('Hold 3 Celestial Crowns', s => s.crowns, 3), earned(1e21)],
+  { title: 'Things Brought Home', goals: [g('Keep 2 souvenirs', kept, 2), g('Hold a Celestial Crown', s => s.crowns, 1), earned(1e21)],
     page: 'Caps, apples, a lamp nobody asked about. The shelf by the pond filled up, and each thing came with a story told twice.' },
   { title: 'Far Shores', goals: [g('Visit 9 places', places, 9), have(14, 1, 'Open a Nebula Nursery'), g('Win 25 timed challenges', s => s.chalWon, 25)],
     page: 'The newest goslings had never seen the first pond. They asked what it was like. Nobody could quite remember.' },
-  { title: 'The Cosmic Egg', goals: [have(17, 1, 'Own The Cosmic Egg'), g('Hold 10 Celestial Crowns', s => s.crowns, 10), g('Keep 4 souvenirs', kept, 4)],
-    page: 'The egg at the end of everything tapped from the inside. The goose leaned close, listened, and for once said nothing at all.' },
-  { title: 'Home', goals: [g('Visit all 12 places', places, 12), g('Keep 5 souvenirs', kept, 5), g('Hold 25 Celestial Crowns', s => s.crowns, 25)],
+  { title: 'The Cosmic Egg', goals: [g('Visit 11 places', places, 11), g('Hold 3 Celestial Crowns', s => s.crowns, 3), g('Keep 3 souvenirs', kept, 3)],
+    page: 'Past the last nebula lay one enormous egg. It tapped from the inside. The goose leaned close, listened, and for once said nothing at all.' },
+  { title: 'Home', goals: [g('Visit all 12 places', places, 12), g('Keep 4 souvenirs', kept, 4), g('Hold 6 Celestial Crowns', s => s.crowns, 6)],
     page: 'The first pond was still there. Small, quiet, a little bread on the water. The goose sat down, fluffed up, and honked once, softly. Every goose everywhere heard it.' },
 ];
 // The picture above each written page: somewhere the flock has already been by then.
