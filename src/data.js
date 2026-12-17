@@ -117,6 +117,13 @@ export const ACHIEVEMENTS = (() => {
   add('allperk', 'Fully Stocked', 'Max out every Egg Shop perk.', '🏅', s => PERKS.filter(p => (s.perks[p.id] || 0) >= p.costs.length).length, PERKS.length);
   add('twelve', 'Tycoon Tier', 'Own The Great Goose.', '🦢', s => s.b[13], 1);
   add('cosmic1', 'What Came First?', 'Own The Cosmic Egg.', '🥚', s => s.b[17], 1);
+  const places = s => Object.keys(s.mig?.stars || {}).length, stars = s => Object.values(s.mig?.stars || {}).reduce((x, y) => x + y, 0);
+  add('mig1', 'First Flight', 'Bring a flock home from a migration.', '🧭', s => s.mig?.flown || 0, 1);
+  add('mig25', 'Frequent Flyer', 'Finish 25 migrations.', '🎫', s => s.mig?.flown || 0, 25);
+  add('place6', 'Halfway Round', 'Visit 6 different places.', '🗺️', places, 6);
+  add('place12', 'World Tour', 'Visit all 12 places.', '🌍', places, 12);
+  add('star18', 'Star Collector', 'Hold 18 migration stars.', '⭐', stars, 18);
+  add('star36', 'Every Last Star', 'Hold all 36 migration stars.', '🌟', stars, 36);
   add('perk1', 'Shopper', 'Buy an Egg Shop perk.', '🛒', s => Object.values(s.perks).filter(v => v > 0).length, 1);
   add('upg20', 'Upgrade Addict', 'Buy 20 upgrades.', '🛒', s => s.upg.size, 20);
   return a;

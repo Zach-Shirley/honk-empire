@@ -3,6 +3,7 @@ import { fmt, fmtTime } from './format.js';
 import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from './balance.js';
 import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS, BEAK_MULT, AUTO_RATE, plural, RANKS } from './data.js';
 import * as A from './audio.js';
+import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, tripSecs, haulOf, blocked, starsTotal } from './migrate.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -12,7 +13,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -22,7 +23,7 @@ function load(str) {
     const d = JSON.parse(str ?? localStorage.getItem(KEY));
     if (!d || typeof d !== 'object' || !('honks' in d)) return false;
     const f = fresh();
-    S = { ...f, ...d, b: BUILDINGS.map((_, i) => d.b?.[i] || 0), upg: new Set((d.upg || []).filter(id => UPG[id])), ach: new Set(d.ach || []), perks: { ...(d.perks || {}) }, settings: { ...f.settings, ...(d.settings || {}) } };
+    S = { ...f, ...d, b: BUILDINGS.map((_, i) => d.b?.[i] || 0), upg: new Set((d.upg || []).filter(id => UPG[id])), ach: new Set(d.ach || []), perks: { ...(d.perks || {}) }, mig: cleanMig(d.mig), settings: { ...f.settings, ...(d.settings || {}) } };
     S.ver = d.ver || 1;
     sanitize();
     return true;
@@ -60,7 +61,7 @@ const clickBuff = () => liveBuffs().reduce((m, b) => m * (b.click || 1), 1);
 const boomOf = i => liveBuffs().reduce((m, b) => m * (b.bi === i ? b.m : 1), 1);
 function addBuff(b) { buffs = buffs.filter(x => x.id !== b.id || (x.bi !== undefined && x.bi !== b.bi)); buffs.push(b); }
 function globalMult() {
-  let m = eggMult() * trophyMult() * crownMultOf(S.crowns) * (1 + 0.1 * lvl('bless')) * (1 + 0.03 * lvl('omen')) * (rank('legend') ? 1.25 : 1) * (rank('eternal') ? 1.5 : 1);
+  let m = eggMult() * trophyMult() * crownMultOf(S.crowns) * (1 + 0.1 * lvl('bless')) * (1 + 0.03 * lvl('omen')) * (rank('legend') ? 1.25 : 1) * (rank('eternal') ? 1.5 : 1) * migMult(S.mig);
   for (const id of S.upg) if (UPG[id].kind === 'g') m *= UPG[id].mult;
   return m;
 }
@@ -195,7 +196,7 @@ function refreshStats() {
   const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Best click combo', S.bestCombo || 0], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
     ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', 'x' + eggMult().toFixed(2)], ['Trophy bonus', '+' + +(S.ach.size * trophyPct()).toFixed(1) + '%'],
-    ['Golden Geese caught', S.golds], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
+    ['Golden Geese caught', S.golds], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
     ['Time played', fmtTime(S.play)], ['Earned while away', fmt(S.offlineEarned) + ` (${S.offlineTrips} trip${S.offlineTrips === 1 ? '' : 's'})`]];
   $('#statbox').innerHTML = '<h3>Stats</h3>' + rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 }
@@ -209,7 +210,7 @@ function refreshHud() {
   if (n < saleUntil) act.push(`🏷️ Bread Sale -20% · ${Math.ceil((saleUntil - n) / 1000)}s`);
   bf.hidden = !act.length; if (act.length) bf.innerHTML = act.join('<br>');
 }
-function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); refreshGoal(); }
+function refresh(force) { refreshPerks(); refreshAsc(); refreshStats(); refreshHud(); refreshShop(); refreshUpgrades(); refreshAch(); refreshReb(); refreshHat(); refreshGoal(); refreshMig(); }
 function refreshHat() {
   const h = $('#hat'); const key = ['g1', 'g2', 'g5', 'g4'].map(i => S.upg.has(i) ? 1 : 0).join('') + S.crowns; if (h.dataset.k === key) return; h.dataset.k = key;
   h.innerHTML = (S.crowns ? `<ellipse cx="160" cy="${S.upg.has('g1') || S.upg.has('g5') ? -4 : 10}" rx="34" ry="8" fill="none" stroke="#ffe27a" stroke-width="4" opacity=".9"><animate attributeName="opacity" values=".6;1;.6" dur="2s" repeatCount="indefinite"/></ellipse>` : '') + (S.upg.has('g4') ? '<path d="M110 120L90 230 150 210z" fill="#e0245e" opacity=".9"/>' : '') +
@@ -217,6 +218,53 @@ function refreshHat() {
     (S.upg.has('g2') ? '<circle cx="169" cy="52" r="13" fill="none" stroke="#ffd36e" stroke-width="3"/><path d="M169 65q4 20-6 36" stroke="#ffd36e" stroke-width="1.5" fill="none"/>' : '') +
     (S.upg.has('g5') ? '<path d="M138 14l8-18 12 12 10-16 10 16 12-12 8 18z" fill="#ffc933" stroke="#ff9b00" stroke-width="2" transform="translate(-2 4)"/>' : '');
 }
+
+// ---------- migrations ----------
+const span = s => (s >= 3600 ? `${+(s / 3600).toFixed(1)}h` : s >= 60 ? `${Math.floor(s / 60)}m${s < 600 && s % 60 ? ` ${s % 60}s` : ''}` : `${s}s`);
+const landed = () => S.mig.trips.filter(t => t.end <= Date.now());
+function fly(i) {
+  if (blocked(S.mig, i, S.lifetime)) { A.nope(); return; }
+  const total = tripSecs(STOPS[i], rank('baron'));
+  S.mig.trips.push({ id: STOPS[i].id, end: Date.now() + total * 1000, total }); A.golden(); migKey = ''; save(); refresh(true);
+  toast(`<span>${STOPS[i].icon}</span><div><b>The flock is off to ${STOPS[i].name}</b><small>Back in ${span(total)}, even if you close the game.</small></div>`);
+}
+function collect(id) {
+  const k = S.mig.trips.findIndex(t => t.id === id && t.end <= Date.now()); if (k < 0) return;
+  const stop = STOPS.find(s => s.id === id), had = S.mig.stars[id] || 0, g = haulOf(baseCps(), stop);
+  S.mig.trips.splice(k, 1); S.mig.stars[id] = Math.min(MAX_STARS, had + 1); S.mig.flown++; earn(g);
+  A.ascend(); burst(innerWidth / 2, innerHeight / 2, 90, 1.6); migKey = ''; checkAch(); save(); refresh(true);
+  toast(`<span>${stop.icon}</span><div><b>Home from ${stop.name}: +${fmt(g)} honks</b><small>${had < MAX_STARS ? `New star! All honks +${Math.round(STAR_BONUS * 100)}% forever.` : 'Already three stars here.'}</small></div>`, 'gold');
+}
+let migKey = '', readyCount = 0;
+function refreshMig() {
+  const unlocked = S.lifetime >= STOPS[0].need / 4 || S.mig.flown > 0 || S.mig.trips.length > 0;
+  $('#migtab').hidden = !unlocked;
+  if (!unlocked) return;
+  const ready = landed().length, badge = $('#mbadge'); badge.hidden = !ready; badge.textContent = ready;
+  if (ready > readyCount) { A.ach(); toast('<span>🪿</span><div><b>A flock has landed</b><small>Collect it in the Migrate tab</small></div>', 'gold'); }
+  readyCount = ready;
+  if (tab !== 'mig') return;
+  const now = Date.now(), stars = starsTotal(S.mig);
+  const key = [stars, S.mig.trips.map(t => t.id + (t.end <= now)).join(), STOPS.map((s, i) => blocked(S.mig, i, S.lifetime)).join()].join('|');
+  if (key !== migKey) {
+    migKey = key;
+    const trips = S.mig.trips.map(t => { const s = STOPS.find(x => x.id === t.id), done = t.end <= now; return `<div class="trip ${done ? 'done' : ''}"><span class="bi">${s.icon}</span><span class="bt"><b>${done ? 'Home from' : 'Flying to'} ${s.name}</b><small data-end="${t.end}"></small><span class="pbar"><i data-total="${t.total}" data-fill="${t.end}"></i></span></span>${done ? `<button class="go" data-c="${s.id}">Collect</button>` : ''}</div>`; }).join('');
+    const free = flocks(S.mig) - S.mig.trips.length;
+    $('#migbox').innerHTML = `<div class="card mighead"><h2>Migrations</h2><p>Send your flock away. It flies in real time, brings back a pile of honks and a <b>star</b> worth +${Math.round(STAR_BONUS * 100)}% on everything, forever.</p>
+      <div class="stats"><div><small>Stars</small><b>${stars}/${STOPS.length * MAX_STARS}</b></div><div><small>Honk bonus</small><b>x${migMult(S.mig).toFixed(2)}</b></div><div><small>Flocks</small><b>${flocks(S.mig)}</b></div></div>
+      <div class="path">${STOPS.map(s => `<i class="${S.mig.stars[s.id] ? 'been' : ''}" title="${s.name}">${S.mig.stars[s.id] ? s.icon : '·'}</i>`).join('')}</div></div>
+      ${trips}${free > 0 && S.mig.trips.length ? `<p class="fine">${free} flock ready to fly.</p>` : ''}` +
+      STOPS.map((s, i) => {
+        const why = blocked(S.mig, i, S.lifetime), n = S.mig.stars[s.id] || 0, known = i === 0 || S.mig.stars[STOPS[i - 1].id] || n;
+        if (!known) return i && (S.mig.stars[STOPS[i - 2]?.id] || i === 1) ? `<div class="stop unknown"><span class="bi">❔</span><span class="bt"><b>Somewhere past ${STOPS[i - 1].name}</b><small>Visit the place before it.</small></span></div>` : '';
+        return `<div class="stop"><span class="bi">${s.icon}</span><span class="bt"><b>${s.name} <em>${'★'.repeat(n)}${'☆'.repeat(MAX_STARS - n)}</em></b><small>${s.note}</small><small class="haul" data-h="${i}"></small>${why === 'honks' ? `<small>Needs ${fmt(s.need)} total honks</small><span class="pbar"><i style="width:${(100 * S.lifetime / s.need).toFixed(1)}%"></i></span>` : ''}</span><button class="go" data-f="${i}" ${why ? 'disabled' : ''}>Fly<small>${span(tripSecs(s, rank('baron')))}</small></button></div>`;
+      }).join('');
+  }
+  document.querySelectorAll('#migbox [data-end]').forEach(el => { const left = Math.ceil((+el.dataset.end - now) / 1000); el.textContent = left > 0 ? `Lands in ${left >= 3600 ? fmtTime(left) : span(left)}` : 'Ready to collect'; });
+  document.querySelectorAll('#migbox [data-fill]').forEach(el => { el.style.width = Math.min(100, 100 * (1 - (+el.dataset.fill - now) / 1000 / +el.dataset.total)).toFixed(1) + '%'; });
+  const c = baseCps(); document.querySelectorAll('#migbox [data-h]').forEach(el => { el.textContent = `Brings about ${fmt(haulOf(c, STOPS[+el.dataset.h]))} honks`; });
+}
+$('#migbox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) collect(b.dataset.c); else if (b.dataset.f !== undefined) fly(+b.dataset.f); });
 
 // ---------- visible progress ----------
 // The closest of: next building to unlock, next egg, next trophy rank.
@@ -364,7 +412,8 @@ function welcomeBack() {
   if (!(away > 60 && baseCps() > 0)) return '';
   const per = baseCps(), g = per * away * rate; earn(g); S.runT += away; S.offlineEarned += g; S.offlineTrips++;
   const ups = visibleUpgrades().filter(u => u.cost <= S.honks).length, eg = eggGain();
-  const ready = [ups ? `⬆️ <b>${ups}</b> upgrade${ups > 1 ? 's' : ''} you can buy` : '', eg ? `🥚 Rebirth for <b>${eg}</b> Golden Egg${eg > 1 ? 's' : ''}` : ''].filter(Boolean);
+  const back = landed().length;
+  const ready = [back ? `🪿 <b>${back}</b> flock${back > 1 ? 's' : ''} home, waiting in the Migrate tab` : '', ups ? `⬆️ <b>${ups}</b> upgrade${ups > 1 ? 's' : ''} you can buy` : '', eg ? `🥚 Rebirth for <b>${eg}</b> Golden Egg${eg > 1 ? 's' : ''}` : ''].filter(Boolean);
   return `<h2>Welcome back!</h2><p>You were away for <b>${fmtTime(raw)}</b>. Your geese kept honking.</p>
     <p class="big2">+${fmt(g)} honks</p>
     <div class="ostats"><div><small>Production</small><b>${fmt(per)}/sec</b></div><div><small>Offline speed</small><b>${Math.round(rate * 100)}%</b></div><div><small>Counted time</small><b>${fmtTime(away)}</b></div></div>
@@ -388,7 +437,7 @@ let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
   const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); S.play += dt; S.runT += dt;
-  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); checkMilestone(); } }
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); checkMilestone(); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

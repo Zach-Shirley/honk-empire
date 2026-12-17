@@ -146,3 +146,13 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 .ready{text-align:left;background:#0004;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:.9rem;line-height:1.7}
 .mbox{max-height:92dvh;overflow-y:auto}
 #tabs button b#rbadge{background:#fff}
+
+/* migrations */
+#tabs button[data-t=mig]{flex:0 0 44px}#tabs button[hidden]{display:none}
+@media (max-width:760px){#tabs{gap:3px;padding-left:6px;padding-right:6px}#tabs button[data-t=mig],#tabs button[data-t=stat],#tabs button[data-t=set]{flex:0 0 34px}#tabs button{font-size:.72rem}}
+.mighead{text-align:center;margin-bottom:10px;background:radial-gradient(circle at 50% 0,#123a4b,var(--panel) 70%)}.mighead h2{margin:0 0 6px}.mighead p{color:var(--mut);margin:6px 0 12px;font-size:.88rem}
+.path{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}.path i{font-style:normal;text-align:center;font-size:.95rem;color:var(--mut);border-bottom:2px dashed #ffffff22;line-height:1.6;min-width:0}.path i.been{border-bottom-color:var(--gold)}
+.stop,.trip{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.stop em{font-style:normal;color:var(--gold);letter-spacing:.08em}.stop.unknown{opacity:.45}.haul{color:#c9a8ff!important}
+.trip{box-shadow:inset 0 0 0 1.5px #5bc8ff66}.trip.done{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px #ffc93333}
+.go{flex:none;min-width:64px;min-height:44px;padding:6px 10px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#ff8a3d);color:#2a1500;font-weight:800}.go small{display:block;font-size:.65rem;color:inherit!important}.go:disabled{background:var(--panel2);color:var(--mut);cursor:default}
