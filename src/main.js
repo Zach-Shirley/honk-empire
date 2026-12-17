@@ -4,6 +4,7 @@ import { BAL, eggMultOf, eggGainOf, crownGainOf, crownMultOf, clampNum } from '.
 import { PERKS, BUILDINGS, GROWTH, growthOf, CLICK_UPGRADES, GLOBAL_UPGRADES, buildingUpgrades, ACHIEVEMENTS, SKINS, BEAK_MULT, AUTO_RATE, plural, RANKS } from './data.js';
 import * as A from './audio.js';
 import { STOPS, MAX_STARS, STAR_BONUS, freshMig, cleanMig, migMult, flocks, tripSecs, haulOf, blocked, starsTotal } from './migrate.js';
+import { CHALLENGES, OFFER_SECS, nextGap, prizeOf } from './challenge.js';
 
 const KEY = 'honk-empire-v1';
 const $ = s => document.querySelector(s);
@@ -13,7 +14,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -33,7 +34,7 @@ function load(str) {
 let migrated = '';
 function sanitize() {
   if ((S.ver || 1) < 2) for (const k of ['eggs', 'crowns']) if (!Number.isFinite(S[k])) S[k] = 1e9; // a broken (Infinity) legacy value means you had a LOT
-  for (const k of ['honks', 'lifetime', 'run', 'eggs', 'crowns', 'spent', 'clicks', 'peakCps', 'peakClick', 'play', 'offlineEarned', 'runT']) { if (!Number.isFinite(S[k]) || S[k] < 0) S[k] = k === 'eggs' || k === 'crowns' ? 0 : 0; else S[k] = Math.min(S[k], BAL.CAP); }
+  for (const k of ['honks', 'lifetime', 'run', 'eggs', 'crowns', 'spent', 'clicks', 'peakCps', 'peakClick', 'play', 'offlineEarned', 'runT', 'chalWon']) { if (!Number.isFinite(S[k]) || S[k] < 0) S[k] = k === 'eggs' || k === 'crowns' ? 0 : 0; else S[k] = Math.min(S[k], BAL.CAP); }
   S.b = S.b.map(n => (Number.isFinite(n) && n >= 0 ? Math.min(n, 1e6) : 0));
   if ((S.ver || 1) < 2) {
     const e = S.eggs, c = S.crowns;
@@ -91,7 +92,7 @@ const rows = BUILDINGS.map((b, i) => {
 function buy(i) {
   const k = buyCount(i), c = costOf(i, S.b[i], k);
   if (S.honks < c) { A.nope(); shake(rows[i]); return; }
-  S.honks -= c; S.b[i] += k; A.buy(i); refresh(true);
+  S.honks -= c; S.b[i] += k; A.buy(i); progress('spree', k); refresh(true);
 }
 function shake(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 200); }
 const share = p => (p < 1 ? '<1' : p.toFixed(0));
@@ -196,7 +197,7 @@ function refreshStats() {
   const rows = [['Honks now', fmt(S.honks)], ['Honks per second', fmt(cps())], ['Honks per click', fmt(clickPower())], ['Best click combo', S.bestCombo || 0], ['Total honks ever', fmt(S.lifetime)], ['Honks this run', fmt(S.run)],
     ['Clicks', S.clicks.toLocaleString()], ['Buildings owned', own], ['Upgrades owned', up + ' / ' + ALL_UPG.length], ['Trophies', S.ach.size + ' / ' + ACHIEVEMENTS.length],
     ['Rebirths', S.rebirths], ['Celestial Crowns', `${S.crowns} (${S.ascensions} ascension${S.ascensions === 1 ? '' : 's'})`], ['Golden Eggs', `${S.eggs} (${eggsFree()} to spend)`], ['Egg bonus', 'x' + eggMult().toFixed(2)], ['Trophy bonus', '+' + +(S.ach.size * trophyPct()).toFixed(1) + '%'],
-    ['Golden Geese caught', S.golds], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
+    ['Golden Geese caught', S.golds], ['Challenges won', S.chalWon], ['Migrations finished', S.mig.flown], ['Migration stars', `${starsTotal(S.mig)} (x${migMult(S.mig).toFixed(2)})`], ['Random events seen', S.events], ['Best honks/sec', fmt(S.peakCps)], ['Best click', fmt(S.peakClick)],
     ['Time played', fmtTime(S.play)], ['Earned while away', fmt(S.offlineEarned) + ` (${S.offlineTrips} trip${S.offlineTrips === 1 ? '' : 's'})`]];
   $('#statbox').innerHTML = '<h3>Stats</h3>' + rows.map(r => `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 }
@@ -265,6 +266,59 @@ function refreshMig() {
   const c = baseCps(); document.querySelectorAll('#migbox [data-h]').forEach(el => { el.textContent = `Brings about ${fmt(haulOf(c, STOPS[+el.dataset.h]))} honks`; });
 }
 $('#migbox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) collect(b.dataset.c); else if (b.dataset.f !== undefined) fly(+b.dataset.f); });
+
+// ---------- timed challenges ----------
+let chal = null, chalGap = nextGap(Math.random()), eggAcc = 0;
+const box = $('#chal');
+function offer(id) {
+  // only offer what the player can actually do right now
+  const can = CHALLENGES.filter(c => c.id !== 'spree' || S.honks >= costOf(0, S.b[0], 10));
+  const c = can.find(x => x.id === id) || can[Math.floor(Math.random() * can.length)];
+  chal = { ...c, on: false, have: 0, end: Date.now() + OFFER_SECS * 1000 };
+  A.golden(); drawChal();
+}
+function startChal() {
+  if (!chal || chal.on) return;
+  chal.on = true; chal.have = 0; combo = 0; chal.end = Date.now() + chal.secs * 1000; drawChal();
+}
+function drawChal() {
+  box.hidden = !chal; if (!chal) return;
+  box.className = chal.on ? 'on' : '';
+  box.innerHTML = `<span class="ci">${chal.icon}</span><span class="bt"><b>${chal.name}</b><small id="chaltext"></small><span class="pbar"><i id="chalbar"></i></span></span>${chal.on ? '' : '<button class="go" id="chalgo">Start</button>'}`;
+  const go = $('#chalgo'); if (go) go.onclick = () => { startChal(); A.setup(); };
+  tickChalText();
+}
+function tickChalText() {
+  if (!chal) return; const left = Math.max(0, Math.ceil((chal.end - Date.now()) / 1000));
+  $('#chaltext').textContent = chal.on ? `${Math.min(chal.have, chal.goal)}/${chal.goal} · ${left}s` : `${chal.text} ${chal.secs}s · prize ${fmt(prizeOf(cps(), clickPower(), rank('leader')))}`;
+  $('#chalbar').style.width = (chal.on ? 100 * Math.min(1, chal.have / chal.goal) : 100 * left / OFFER_SECS) + '%';
+}
+function endChal(won) {
+  const c = chal; chal = null; drawChal(); document.querySelectorAll('.falling').forEach(e => e.remove()); chalGap = nextGap(Math.random());
+  if (!won) { if (c.on) toast(`<span>${c.icon}</span><div><b>So close!</b><small>${Math.min(c.have, c.goal)}/${c.goal}. Another one will come along.</small></div>`); return; }
+  const g = prizeOf(cps(), clickPower(), rank('leader')); earn(g); S.chalWon++; checkAch(); save(); banner(`${c.name} won!`);
+  toast(`<span>🏅</span><div><b>+${fmt(g)} honks</b><small>${c.name} complete</small></div>`, 'gold');
+}
+function progress(id, n, best) {
+  if (!chal || !chal.on || chal.id !== id) return;
+  chal.have = best ? Math.max(chal.have, n) : chal.have + n;
+  if (chal.have >= chal.goal) endChal(true); else tickChalText();
+}
+function dropEgg() {
+  const st = $('#stage'), el = document.createElement('button'); el.className = 'falling'; el.textContent = '🥚'; el.setAttribute('aria-label', 'Catch the egg');
+  el.style.left = (8 + Math.random() * 78) + '%'; el.style.setProperty('--fall', st.clientHeight + 'px');
+  el.onpointerdown = e => { e.preventDefault(); catchEgg(el); }; el.addEventListener('animationend', () => el.remove()); st.append(el);
+}
+function catchEgg(el) {
+  const r = el.getBoundingClientRect(); el.remove(); burst(r.left + r.width / 2, r.top + r.height / 2, 14); A.buy(6); progress('shower', 1);
+}
+function catchLowest() { const all = [...document.querySelectorAll('.falling')]; if (all.length) catchEgg(all.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0]); }
+function chalFrame(dt) {
+  if (document.hidden || !$('#modal').hidden) return;
+  if (!chal) { if (S.clicks >= 60) chalGap -= dt; if (chalGap <= 0) offer(); return; }
+  if (Date.now() >= chal.end) { endChal(false); return; }
+  if (chal.on && chal.id === 'shower') { eggAcc += dt; if (eggAcc > 0.75) { eggAcc = 0; dropEgg(); } }
+}
 
 // ---------- visible progress ----------
 // The closest of: next building to unlock, next egg, next trophy rank.
@@ -337,7 +391,7 @@ function pop(x, y, txt, cls = '') { const el = document.createElement('div'); el
 function comboMult() { return 1 + Math.min(1 + lvl('combo'), combo / 100); }
 function click(x, y) {
   const t = performance.now(); combo = t - comboT < 650 ? combo + 1 : 1; comboT = t; if (combo > (S.bestCombo || 0)) S.bestCombo = combo;
-  const p = clickPower() * comboMult(); earn(p); S.clicks++;
+  const p = clickPower() * comboMult(); earn(p); S.clicks++; progress('rush', 1); progress('combo', combo, true);
   const cb = $('#combo'); cb.hidden = combo < 10; cb.textContent = `Combo ${combo} · x${comboMult().toFixed(2)}`;
   const now = performance.now(); if (now - lastSnd > 70) { A.honk(1 + Math.min(0.3, S.clicks % 7 * 0.04)); lastSnd = now; }
   burst(x, y, 9); pop(x, y - 10, '+' + fmt(p), p > 1e3 ? 'big' : '');
@@ -350,7 +404,7 @@ goose.addEventListener('keydown', e => e.preventDefault()); // handled globally
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea')) return;
   A.setup();
-  if ((e.code === 'Space' || e.code === 'Enter') && (!e.target.matches('button') || e.target === goose)) { e.preventDefault(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3)); return; }
+  if ((e.code === 'Space' || e.code === 'Enter') && (!e.target.matches('button') || e.target === goose)) { e.preventDefault(); catchLowest(); const r = goose.getBoundingClientRect(); click(r.left + r.width * (0.35 + Math.random() * 0.3), r.top + r.height * (0.3 + Math.random() * 0.3)); return; }
   if (e.code === 'KeyM') { const on = !(sfx.checked || mus.checked); sfx.checked = mus.checked = on; applySettings(); toast(`<span>${on ? '🔊' : '🔇'}</span><div><b>Sound ${on ? 'on' : 'off'}</b></div>`); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return; const d = /^Digit(\d)$/.exec(e.code); if (!d) return; const n = +d[1];
   if (e.shiftKey && n >= 1 && n <= 4) { setQty(['1', '10', '100', 'max'][n - 1]); return; }
@@ -436,8 +490,8 @@ refresh(true);
 let prev = performance.now(), acc = 0, slow = 0, autoAcc = 0;
 function frame(t) {
   const dt = Math.min((t - prev) / 1000, 1); prev = t;
-  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); S.play += dt; S.runT += dt;
-  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); checkMilestone(); } }
+  const cc = cps(); earn(cc * dt); if (cc > S.peakCps) S.peakCps = cc; const ck = clickPower(); if (ck > S.peakClick) S.peakClick = ck; autoAcc += dt * AUTO_RATE[lvl('auto')]; while (autoAcc >= 1) { autoAcc--; earn(clickPower()); S.clicks++; if (Math.random() < 0.3) { const r = goose.getBoundingClientRect(); burst(r.left + r.width * .6, r.top + r.height * .3, 3); } } drawParts(dt); goldTick(); eventTick(); chalFrame(dt); S.play += dt; S.runT += dt;
+  acc += dt; if (acc > 0.12) { acc = 0; refreshHud(); refreshShop(); refreshUpgrades(); refreshReb(); refreshAsc(); refreshStats(); refreshGoal(); refreshMig(); tickChalText(); if (++slow % 4 === 0) { checkAch(); refreshAch(); refreshHat(); checkMilestone(); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -445,7 +499,7 @@ setInterval(() => { if (!document.hidden) save(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 // (the autosave below skips hidden tabs so the time away is still counted if the page is discarded)
 addEventListener('pagehide', save);
-window.__honk = { get S() { return S; }, forceEvent() { nextEvent = 0; }, forceGold() { goldAt = 0; }, addBuff, get buffs() { return liveBuffs(); }, buy, buyUpg, visibleUpgrades, setQty, earn, save, refresh, cps, clickPower, eggGain };
+window.__honk = { get S() { return S; }, forceEvent() { nextEvent = 0; }, forceGold() { goldAt = 0; }, offer, get chal() { return chal; }, addBuff, get buffs() { return liveBuffs(); }, buy, buyUpg, visibleUpgrades, setQty, earn, save, refresh, cps, clickPower, eggGain };
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.0\.0\.1)$/) || location.search.includes('sw')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
