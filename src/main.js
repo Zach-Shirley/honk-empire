@@ -18,7 +18,7 @@ const lvl = id => S.perks[id] || 0;
 const RANK_AT = Object.fromEntries(RANKS.map(r => [r.id, r.n]));
 const rank = id => S.ach.size >= RANK_AT[id];
 
-const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, finds: 0, migSeen: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
+const fresh = () => ({ honks: 0, lifetime: 0, run: 0, clicks: 0, b: BUILDINGS.map(() => 0), upg: new Set(), ach: new Set(), eggs: 0, crowns: 0, ascensions: 0, spent: 0, play: 0, events: 0, offlineEarned: 0, offlineTrips: 0, perks: {}, peakCps: 0, peakClick: 0, rebirths: 0, golds: 0, runT: 0, ver: 2, skin: 'classic', mig: freshMig(), wear: {}, story: 0, storyRead: 0, finale: 0, finds: 0, migSeen: 0, upgHint: 0, chalWon: 0, last: Date.now(), settings: { sfx: true, mus: true, vol: 0.6 } });
 let S = fresh();
 let combo = 0, comboT = 0;
 let qty = '1', tab = 'shop', buffs = [], saleUntil = 0, nextEvent = Date.now() + 90000 + Math.random() * 60000;
@@ -124,6 +124,8 @@ function visibleUpgrades() {
 function refreshUpgrades() {
   const v = visibleUpgrades(), key = v.map(u => u.id).join() + '|' + S.upg.size;
   const badge = $('#ubadge'), aff = v.filter(u => u.cost <= S.honks).length; badge.hidden = !aff; badge.textContent = aff;
+  badge.parentElement.classList.toggle('nudge', aff > 0 && tab !== 'upg');
+  if (aff && !S.upgHint && S.clicks >= 10) { S.upgHint = 1; toast('<span>⬆️</span><div><b>An upgrade is ready</b><small>Upgrades make each honk and every building stronger. Open the Upgrades tab.</small></div>', 'gold'); }
   if (key !== upgKey) {
     upgKey = key; const l = $('#ulist'); l.innerHTML = '';
     if (!v.length) l.innerHTML = '<p class="empty">No upgrades yet. Keep honking and building!</p>';

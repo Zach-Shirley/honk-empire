@@ -198,3 +198,5 @@ textarea{width:100%;background:#0006;color:var(--txt);border:1px solid var(--lin
 @keyframes find{to{translate:0 calc(var(--fall) + 60px)}}
 @media (prefers-reduced-motion:reduce){#season{display:none}.find{top:40%;animation-timing-function:steps(1,end)}}
 #aall.show-todo .arow.got,#aall.show-got .arow:not(.got){display:none}
+#tabs button.nudge:not(.on){animation:nudge 1.6s ease-in-out infinite}@keyframes nudge{50%{box-shadow:0 0 0 3px #ffc93388;color:#fff}}
+@media (prefers-reduced-motion:reduce){#tabs button.nudge:not(.on){animation:none;box-shadow:0 0 0 2px #ffc93388}}
